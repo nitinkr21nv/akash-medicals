@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useSyncExternalStore } from "react";
+import React, { useEffect, useState, useSyncExternalStore } from "react";
 
 let cachedWebGLSupport: boolean | null = null;
 
@@ -47,6 +47,66 @@ export function usePrefersReducedMotion(): boolean {
     getReducedMotionSnapshot,
     () => false
   );
+}
+
+export function useIsLowPowerOrMobile(): boolean {
+  const subscribeResize = (cb: () => void) => {
+    if (typeof window === "undefined") return () => {};
+    window.addEventListener("resize", cb, { passive: true });
+    return () => window.removeEventListener("resize", cb);
+  };
+  return useSyncExternalStore(
+    subscribeResize,
+    () => {
+      const narrow = window.innerWidth < 768;
+      const coarse =
+        typeof window.matchMedia === "function" &&
+        window.matchMedia("(pointer: coarse)").matches;
+      const lowCores =
+        typeof navigator !== "undefined" &&
+        typeof navigator.hardwareConcurrency === "number" &&
+        navigator.hardwareConcurrency <= 4;
+      return narrow || (coarse && lowCores);
+    },
+    () => false
+  );
+}
+
+export function useElementActive(
+  ref: React.RefObject<HTMLElement | null>,
+  rootMargin = "120px"
+): { isVisible: boolean; hasEntered: boolean; isTabActive: boolean } {
+  const [isVisible, setIsVisible] = useState(true);
+  const [hasEntered, setHasEntered] = useState(false);
+
+  const isTabActive = useSyncExternalStore(
+    (cb) => {
+      if (typeof document === "undefined") return () => {};
+      document.addEventListener("visibilitychange", cb);
+      return () => document.removeEventListener("visibilitychange", cb);
+    },
+    () =>
+      typeof document === "undefined"
+        ? true
+        : document.visibilityState === "visible",
+    () => true
+  );
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || typeof IntersectionObserver === "undefined") return;
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        setIsVisible(entry.isIntersecting);
+        if (entry.isIntersecting) setHasEntered(true);
+      },
+      { rootMargin, threshold: 0.01 }
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [ref, rootMargin]);
+
+  return { isVisible, hasEntered, isTabActive };
 }
 
 interface ErrorBoundaryProps {

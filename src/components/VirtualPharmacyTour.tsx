@@ -328,21 +328,32 @@ export function VirtualPharmacyTour({
 
           <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#041326]/82 via-transparent to-[#041326]/22" />
 
-          {/* Interactive animated double glass entrance doors */}
+          {/* Precisely aligned double glass door leaf overlays (invisible when closed, smooth reveal when parting) */}
           <div
-            className="pointer-events-none absolute bottom-[12%] left-1/2 h-[42%] w-[16%] -translate-x-1/2 overflow-hidden"
+            className="pointer-events-none absolute bottom-[12.5%] left-[43.2%] h-[42.5%] w-[13.6%] overflow-hidden"
             aria-hidden="true"
           >
+            {/* Warm interior light bloom between doors as they part */}
             <div
               className={cn(
-                "absolute inset-y-0 left-0 w-1/2 border-r border-[#66d9ef]/70 bg-[#eaf4ff]/12 backdrop-blur-[1px] transition-transform duration-700 ease-out",
-                stage === "entering" ? "-translate-x-full" : "translate-x-0"
+                "absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(234,244,255,0.55)_0%,rgba(102,217,239,0.18)_60%,transparent_100%)] transition-opacity duration-500",
+                stage === "entering" ? "opacity-100" : "opacity-0"
               )}
             />
             <div
               className={cn(
-                "absolute inset-y-0 right-0 w-1/2 border-l border-[#66d9ef]/70 bg-[#eaf4ff]/12 backdrop-blur-[1px] transition-transform duration-700 ease-out",
-                stage === "entering" ? "translate-x-full" : "translate-x-0"
+                "absolute inset-y-0 left-0 w-1/2 border-r transition-all duration-700 ease-out",
+                stage === "entering"
+                  ? "-translate-x-full border-[#66d9ef]/80 bg-[#071d36]/25 backdrop-blur-[1px]"
+                  : "translate-x-0 border-transparent bg-transparent"
+              )}
+            />
+            <div
+              className={cn(
+                "absolute inset-y-0 right-0 w-1/2 border-l transition-all duration-700 ease-out",
+                stage === "entering"
+                  ? "translate-x-full border-[#66d9ef]/80 bg-[#071d36]/25 backdrop-blur-[1px]"
+                  : "translate-x-0 border-transparent bg-transparent"
               )}
             />
           </div>

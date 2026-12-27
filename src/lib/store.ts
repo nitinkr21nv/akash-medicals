@@ -2,6 +2,11 @@
 
 import { useCallback, useSyncExternalStore } from "react";
 import { INITIAL_PHARMACY_STATE } from "./mock-data";
+import {
+  localStorageInventoryRepository,
+  STORAGE_KEY,
+  SYNC_EVENT,
+} from "./services/inventoryRepository";
 import type {
   ContactDetails,
   LicenceDetails,
@@ -11,40 +16,8 @@ import type {
   UploadHistoryItem,
 } from "./types";
 
-const STORAGE_KEY = "akash_medicals_demo_state_v1";
-const SYNC_EVENT = "akash-medicals-state-sync";
-
-let cachedRaw: string | null = null;
-let cachedParsed: PharmacyState = INITIAL_PHARMACY_STATE;
-
 function getClientSnapshot(): PharmacyState {
-  if (typeof window === "undefined") return INITIAL_PHARMACY_STATE;
-  try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
-    if (raw === cachedRaw) return cachedParsed;
-    cachedRaw = raw;
-    if (!raw) {
-      cachedParsed = INITIAL_PHARMACY_STATE;
-      return cachedParsed;
-    }
-    const parsed = JSON.parse(raw) as Partial<PharmacyState>;
-    cachedParsed = {
-      ...INITIAL_PHARMACY_STATE,
-      ...parsed,
-      medicines: Array.isArray(parsed.medicines)
-        ? parsed.medicines
-        : INITIAL_PHARMACY_STATE.medicines,
-      licence: { ...INITIAL_PHARMACY_STATE.licence, ...parsed.licence },
-      pharmacist: { ...INITIAL_PHARMACY_STATE.pharmacist, ...parsed.pharmacist },
-      contact: { ...INITIAL_PHARMACY_STATE.contact, ...parsed.contact },
-      uploadHistory: Array.isArray(parsed.uploadHistory)
-        ? parsed.uploadHistory
-        : INITIAL_PHARMACY_STATE.uploadHistory,
-    };
-    return cachedParsed;
-  } catch {
-    return INITIAL_PHARMACY_STATE;
-  }
+  return localStorageInventoryRepository.load();
 }
 
 function getServerSnapshot(): PharmacyState {
@@ -64,19 +37,6 @@ function subscribe(callback: () => void) {
   };
 }
 
-function saveState(next: PharmacyState) {
-  if (typeof window === "undefined") return;
-  try {
-    const serialized = JSON.stringify(next);
-    window.localStorage.setItem(STORAGE_KEY, serialized);
-    cachedRaw = serialized;
-    cachedParsed = next;
-    window.dispatchEvent(new CustomEvent(SYNC_EVENT));
-  } catch {
-    // Ignore storage quota errors in restricted browsing modes
-  }
-}
-
 const noopSubscribe = () => () => {};
 
 export function usePharmacyStore() {
@@ -93,9 +53,9 @@ export function usePharmacyStore() {
   );
 
   const commit = useCallback((updater: (prev: PharmacyState) => PharmacyState) => {
-    const current = getClientSnapshot();
+    const current = localStorageInventoryRepository.load();
     const next = updater(current);
-    saveState(next);
+    localStorageInventoryRepository.save(next);
   }, []);
 
   const addMedicine = useCallback(
@@ -222,7 +182,7 @@ export function usePharmacyStore() {
   }, [commit]);
 
   const resetDemoData = useCallback(() => {
-    saveState(INITIAL_PHARMACY_STATE);
+    localStorageInventoryRepository.reset();
   }, []);
 
   return {

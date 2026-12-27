@@ -26,6 +26,7 @@ import {
   X,
 } from "lucide-react";
 import { usePharmacyStore } from "@/lib/store";
+import { DEMO_AUTH_CONFIG, demoAuthService } from "@/lib/services/authService";
 import {
   MEDICINE_CATEGORIES,
   STOCK_STATUS_LABELS,
@@ -47,9 +48,8 @@ import {
 import { BrandMark, StockStatusBadge } from "./BrandUI";
 import { QrStandeeCard } from "./QrStandeeCard";
 
-const DEMO_EMAIL = "admin@akashmedicals.demo";
-const DEMO_PASS = "akash2026";
-const SESSION_KEY = "akash_medicals_demo_admin_authed";
+const DEMO_EMAIL = DEMO_AUTH_CONFIG.demoEmail;
+const DEMO_PASS = DEMO_AUTH_CONFIG.demoPasscode;
 
 type AdminTab = "overview" | "medicines" | "upload" | "credentials" | "qr";
 
@@ -96,13 +96,7 @@ export default function AdminDashboard() {
   // Auth state (clearly demo-only!)
   const sessionAuthed = useSyncExternalStore(
     () => () => {},
-    () => {
-      try {
-        return window.sessionStorage.getItem(SESSION_KEY) === "true";
-      } catch {
-        return false;
-      }
-    },
+    () => demoAuthService.isAuthenticated(),
     () => false
   );
   const [authedOverride, setAuthedOverride] = useState<boolean | null>(null);
@@ -178,28 +172,20 @@ export default function AdminDashboard() {
 
   const handleLogin = (e: React.FormEvent) => {
     e.preventDefault();
-    if (email.trim().toLowerCase() === DEMO_EMAIL && password === DEMO_PASS) {
+    const res = demoAuthService.login(email, password);
+    if (res.ok) {
       setAuthed(true);
       setAuthError("");
-      try {
-        window.sessionStorage.setItem(SESSION_KEY, "true");
-      } catch {
-        // Ignore
-      }
     } else {
-      setAuthError(`Use demo credentials: ${DEMO_EMAIL} / ${DEMO_PASS}`);
+      setAuthError(res.message || "Invalid demo credentials");
     }
   };
 
   const handleLogout = () => {
+    demoAuthService.logout();
     setAuthed(false);
     setEmail("");
     setPassword("");
-    try {
-      window.sessionStorage.removeItem(SESSION_KEY);
-    } catch {
-      // Ignore
-    }
   };
 
   const openAddModal = () => {

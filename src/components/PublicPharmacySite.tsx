@@ -67,6 +67,7 @@ export default function PublicPharmacySite() {
   const { state, hydrated } = usePharmacyStore();
   const rootRef = useRef<HTMLDivElement>(null);
   const storyTrackRef = useRef<HTMLElement>(null);
+  const scrollBarRef = useRef<HTMLDivElement>(null);
 
   // Refs shared directly with R3F useFrame loop (zero React re-renders per frame!)
   const bottleProgressRef = useRef<number>(0);
@@ -77,7 +78,6 @@ export default function PublicPharmacySite() {
   const [scrollStage, setScrollStage] = useState<"discover" | "opening">("discover");
 
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [pageScrollPct, setPageScrollPct] = useState(0);
   const [activeNav, setActiveNav] = useState<string>("story");
 
   // Medicine search, filters & pagination
@@ -176,13 +176,16 @@ export default function PublicPharmacySite() {
     setIntroBrandVisible(false);
   };
 
-  // Scroll progress bar & active nav indicator
+  // Zero-re-render GPU transform scroll progress bar + active nav tracking
   useEffect(() => {
+    let prevNav = "story";
     const onScroll = () => {
       const docHeight =
         document.documentElement.scrollHeight - window.innerHeight;
-      const pct = docHeight > 0 ? Math.min(100, (window.scrollY / docHeight) * 100) : 0;
-      setPageScrollPct(pct);
+      const ratio = docHeight > 0 ? Math.min(1, Math.max(0, window.scrollY / docHeight)) : 0;
+      if (scrollBarRef.current) {
+        scrollBarRef.current.style.transform = `scaleX(${ratio})`;
+      }
 
       const probeY = window.scrollY + 200;
       let current = "story";
@@ -192,7 +195,10 @@ export default function PublicPharmacySite() {
           current = link.id;
         }
       }
-      setActiveNav(current);
+      if (current !== prevNav) {
+        prevNav = current;
+        setActiveNav(current);
+      }
     };
     window.addEventListener("scroll", onScroll, { passive: true });
     onScroll();
@@ -254,15 +260,16 @@ export default function PublicPharmacySite() {
 
   return (
     <div ref={rootRef} className="min-h-screen bg-[var(--soft-white)] text-[var(--ink)]">
-      {/* Scroll progress indicator */}
+      {/* GPU-composited scroll progress indicator (zero React re-renders) */}
       <div
-        className="no-print fixed top-0 left-0 z-50 h-[2.5px] bg-[var(--cyan)] transition-[width] duration-75"
-        style={{ width: `${pageScrollPct}%` }}
+        ref={scrollBarRef}
+        className="no-print fixed top-0 right-0 left-0 z-50 h-[2.5px] origin-left bg-[var(--cyan)] will-change-transform"
+        style={{ transform: "scaleX(0)" }}
         aria-hidden="true"
       />
 
       {/* Minimal sticky Midnight-Navy Navbar */}
-      <header className="no-print sticky top-0 z-40 border-b border-[var(--line-dark)] bg-[var(--navy)]/92 text-white backdrop-blur-lg">
+      <header className="no-print sticky top-0 z-40 border-b border-[var(--line-dark)] bg-[var(--navy)]/95 text-white backdrop-blur-md">
         <div className="mx-auto flex h-[68px] max-w-[1340px] items-center justify-between px-5 sm:px-8 lg:px-10">
           <Link href="/" className="shrink-0" aria-label="Akash Medicals Home">
             <BrandMark light />
@@ -344,25 +351,33 @@ export default function PublicPharmacySite() {
       </header>
 
       <main className="no-print">
-        {/* SCENES 01 & 02 — CONTINUOUS FULL-WIDTH 3D BOTTLE OPENING & SCROLL STORY */}
+        {/* SCENES 01 & 02 — FULL-BLEED DYNAMIC-VIEWPORT 3D BOTTLE STORY */}
         <section
           id="story"
           ref={storyTrackRef}
-          className="relative h-[195vh] bg-[radial-gradient(ellipse_at_68%_42%,#0f3b70_0%,#071d36_48%,#041326_100%)] text-white"
+          className="relative h-[185dvh] bg-[radial-gradient(ellipse_at_64%_48%,#0f3b70_0%,#071d36_52%,#041326_100%)] text-white"
         >
-          <div className="sticky top-[68px] h-[calc(100svh-68px)] overflow-hidden">
-            {/* Ambient subtle ice-cyan studio halo */}
+          <div className="sticky top-[68px] h-[calc(100dvh-68px)] min-h-[540px] overflow-hidden">
+            {/* Full-bleed responsive 3D Canvas (zero rectangular box clipping on mobile!) */}
+            <div className="absolute inset-0 z-10">
+              <HeroBottleExperience
+                progressRef={bottleProgressRef}
+                introRef={introProgressRef}
+              />
+            </div>
+
+            {/* Subtle top-to-bottom readability scrim on mobile only */}
             <div
-              className="pointer-events-none absolute top-1/2 left-[60%] h-[540px] w-[540px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#1769e0]/20 blur-[120px]"
+              className="pointer-events-none absolute inset-x-0 top-0 z-15 h-[50%] bg-gradient-to-b from-[#041326]/95 via-[#071d36]/72 to-transparent lg:hidden"
               aria-hidden="true"
             />
 
             {/* Optional non-blocking Intro Controls & Brand Reveal */}
             {showIntroBanner && (
-              <div className="absolute inset-x-0 top-4 z-30 flex items-center justify-between px-5 sm:px-8 lg:px-10">
+              <div className="absolute inset-x-0 top-3 z-30 flex items-center justify-between px-5 sm:px-8 lg:px-10">
                 <span
                   className={cn(
-                    "text-[13px] font-semibold tracking-tight text-[#66d9ef] transition-opacity duration-500",
+                    "text-[12px] font-semibold tracking-tight text-[#66d9ef] transition-opacity duration-500",
                     introBrandVisible ? "opacity-100" : "opacity-0"
                   )}
                 >
@@ -371,44 +386,44 @@ export default function PublicPharmacySite() {
                 <button
                   type="button"
                   onClick={handleSkipIntro}
-                  className="rounded-full border border-white/25 bg-[#071d36]/80 px-3.5 py-1.5 text-[12px] font-semibold text-white backdrop-blur-md hover:border-[#66d9ef] cursor-pointer"
+                  className="rounded-full border border-white/25 bg-[#071d36]/85 px-3.5 py-1.5 text-[12px] font-semibold text-white backdrop-blur-md hover:border-[#66d9ef] cursor-pointer"
                 >
                   Skip Intro
                 </button>
               </div>
             )}
 
-            <div className="mx-auto grid h-full max-w-[1340px] grid-cols-[minmax(0,1fr)] items-center gap-4 px-5 py-6 sm:px-8 lg:grid-cols-[minmax(0,0.92fr)_minmax(0,1.08fr)] lg:px-10">
-              {/* Storytelling Copy smoothly swapping between Scene 01 and Scene 02 */}
-              <div className="relative z-20 min-w-0">
+            {/* Editorial Copy Overlay — compact top-aligned on mobile, left-aligned on desktop */}
+            <div className="pointer-events-none relative z-20 mx-auto flex h-full max-w-[1340px] flex-col justify-between px-5 pt-3.5 pb-4 sm:px-8 sm:pt-7 lg:justify-center lg:px-10 lg:py-8">
+              <div className="pointer-events-auto max-w-[540px]">
                 {scrollStage === "discover" ? (
                   <div className="transition-opacity duration-500">
-                    <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-[#66d9ef]/30 bg-[#0c2a4d]/70 px-3.5 py-1.5 text-[12px] font-medium text-[#eaf4ff] backdrop-blur-sm">
-                      <Star className="h-3.5 w-3.5 fill-[#66d9ef] text-[#66d9ef]" aria-hidden="true" />
+                    <div className="mb-2.5 inline-flex items-center gap-1.5 rounded-full border border-[#66d9ef]/30 bg-[#0c2a4d]/80 px-3 py-1 text-[11px] font-medium text-[#eaf4ff] backdrop-blur-sm sm:mb-4 sm:px-3.5 sm:py-1.5 sm:text-[12px]">
+                      <Star className="h-3 w-3 fill-[#66d9ef] text-[#66d9ef]" aria-hidden="true" />
                       <span>5.0 on Justdial (35 ratings)</span>
                       <span className="text-[#66d9ef]/50">·</span>
                       <span>Betiahata, Gorakhpur</span>
                     </div>
 
-                    <h1 className="text-[clamp(2.55rem,5.8vw,4.9rem)] font-bold leading-[0.98] tracking-[-0.04em] text-white [overflow-wrap:break-word]">
+                    <h1 className="text-[clamp(1.85rem,5.2vw,4.7rem)] font-bold leading-[1.01] tracking-[-0.04em] text-white [overflow-wrap:break-word]">
                       A new way to
                       <br />
                       experience care.
                     </h1>
 
-                    <p className="mt-5 max-w-[440px] text-[1.0625rem] leading-[1.6] text-[#c5d7ec]">
+                    <p className="mt-2 max-w-[420px] text-[0.9rem] leading-[1.5] text-[#c5d7ec] sm:mt-4 sm:text-[1.0625rem]">
                       Your neighbourhood pharmacy, now closer than ever.
                     </p>
 
-                    <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:items-center">
-                      <MagneticWrap className="w-full sm:w-auto">
-                        <a href="#availability" className="btn-primary w-full sm:w-auto">
+                    <div className="mt-3.5 flex flex-wrap items-center gap-2 sm:mt-7 sm:gap-3">
+                      <MagneticWrap>
+                        <a href="#availability" className="btn-primary px-4 py-2.5 text-[13px] sm:px-6 sm:py-3.5 sm:text-[15px]">
                           Check Availability
-                          <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                          <ArrowRight className="h-3.5 w-3.5 sm:h-4 sm:w-4" aria-hidden="true" />
                         </a>
                       </MagneticWrap>
-                      <MagneticWrap className="w-full sm:w-auto">
-                        <a href="#pharmacy" className="btn-ghost-dark w-full sm:w-auto">
+                      <MagneticWrap>
+                        <a href="#pharmacy" className="btn-ghost-dark px-4 py-2.5 text-[13px] sm:px-6 sm:py-3.5 sm:text-[15px]">
                           Explore Pharmacy
                         </a>
                       </MagneticWrap>
@@ -416,40 +431,36 @@ export default function PublicPharmacySite() {
                   </div>
                 ) : (
                   <div className="transition-opacity duration-500">
-                    <p className="text-[13px] font-semibold text-[#66d9ef]">
+                    <p className="text-[11.5px] font-semibold text-[#66d9ef] sm:text-[13px]">
                       Inside every pack
                     </p>
-                    <h2 className="mt-2 text-[clamp(2.1rem,4.6vw,3.65rem)] font-bold leading-[1.04] tracking-[-0.035em] text-white">
+                    <h2 className="mt-1 text-[clamp(1.65rem,4.2vw,3.55rem)] font-bold leading-[1.04] tracking-[-0.035em] text-white">
                       Check stock before
                       <br />
                       you step out.
                     </h2>
-                    <p className="mt-4 max-w-[430px] text-[1.02rem] leading-[1.6] text-[#c5d7ec]">
-                      Search {hydrated ? stats.total : 36} illustrative medicines by name, salt, or form — then visit our counter on Shastri Chowk Road.
+                    <p className="mt-2 max-w-[420px] text-[0.875rem] leading-[1.5] text-[#c5d7ec] sm:mt-4 sm:text-[1.02rem]">
+                      Search {hydrated ? stats.total : 36} illustrative medicines by name, salt, or form — then visit Shastri Chowk Road.
                     </p>
-                    <div className="mt-7 flex flex-wrap gap-3">
-                      <a href="#availability" className="btn-primary">
+                    <div className="mt-3.5 flex flex-wrap gap-2 sm:mt-7 sm:gap-3">
+                      <a href="#availability" className="btn-primary px-4 py-2.5 text-[13px] sm:px-6 sm:py-3.5 sm:text-[15px]">
                         Search Medicines
-                        <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                        <ArrowRight className="h-3.5 w-3.5 sm:h-4 sm:w-4" aria-hidden="true" />
                       </a>
-                      <a href="#pharmacy" className="btn-ghost-dark">
+                      <a href="#pharmacy" className="btn-ghost-dark px-4 py-2.5 text-[13px] sm:px-6 sm:py-3.5 sm:text-[15px]">
                         Enter Virtual Store
                       </a>
                     </div>
                   </div>
                 )}
-
-                <p className="mt-8 hidden text-[12px] text-[#7ea0c4] lg:block">
-                  Scroll to open bottle &amp; explore — reverse scroll to close.
-                </p>
               </div>
 
-              {/* Seamless Interactive 3D Opening Bottle Canvas */}
-              <div className="min-w-0 h-[340px] w-full sm:h-[440px] lg:h-[620px]">
-                <HeroBottleExperience
-                  progressRef={bottleProgressRef}
-                  introRef={introProgressRef}
-                />
+              {/* Minimal animated scroll indicator */}
+              <div className="flex items-center gap-2.5 self-start text-[11.5px] font-medium text-[#8fb4da] lg:mt-10">
+                <span className="relative h-6 w-[1.5px] overflow-hidden rounded-full bg-white/20" aria-hidden="true">
+                  <span className="absolute inset-x-0 top-0 h-3 animate-pulse rounded-full bg-[#66d9ef]" />
+                </span>
+                <span>Scroll</span>
               </div>
             </div>
           </div>
@@ -458,7 +469,7 @@ export default function PublicPharmacySite() {
         {/* SCENE 03 — TRANSITION TO THE INTERACTIVE VIRTUAL PHARMACY */}
         <section
           id="pharmacy"
-          className="section-settle border-t border-[var(--line-dark)] bg-[var(--navy-deep)] py-18 text-white lg:py-24"
+          className="scroll-mt-[76px] section-settle border-t border-[var(--line-dark)] bg-[var(--navy-deep)] py-16 text-white lg:py-22"
         >
           <div className="mx-auto max-w-[1340px] px-5 sm:px-8 lg:px-10">
             <div className="mb-10 flex flex-col justify-between gap-4 md:flex-row md:items-end">
@@ -491,7 +502,7 @@ export default function PublicPharmacySite() {
         {/* MEDICINE AVAILABILITY DIRECTORY */}
         <section
           id="availability"
-          className="section-settle bg-[var(--soft-white)] py-18 lg:py-22"
+          className="scroll-mt-[76px] section-settle bg-[var(--soft-white)] py-16 lg:py-22"
         >
           <div className="mx-auto max-w-[1340px] px-5 sm:px-8 lg:px-10">
             <div className="flex flex-col justify-between gap-4 md:flex-row md:items-end">
@@ -754,7 +765,7 @@ export default function PublicPharmacySite() {
         {/* LICENCE & PHARMACIST INFORMATION */}
         <section
           id="licences"
-          className="section-settle border-y border-[var(--line)] bg-[var(--ice)]/55 py-16 lg:py-20"
+          className="scroll-mt-[76px] section-settle border-y border-[var(--line)] bg-[var(--ice)]/55 py-16 lg:py-20"
         >
           <div className="mx-auto max-w-[1340px] px-5 sm:px-8 lg:px-10">
             <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-end">
@@ -825,7 +836,7 @@ export default function PublicPharmacySite() {
         {/* COUNTER QR CODE EXPERIENCE */}
         <section
           id="qr"
-          className="section-settle bg-[var(--navy)] py-18 text-white lg:py-24"
+          className="scroll-mt-[76px] section-settle bg-[var(--navy)] py-16 text-white lg:py-24"
         >
           <div className="mx-auto grid max-w-[1340px] grid-cols-[minmax(0,1fr)] items-center gap-12 px-5 sm:px-8 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] lg:px-10">
             <div className="min-w-0">
@@ -855,7 +866,7 @@ export default function PublicPharmacySite() {
         </section>
 
         {/* CONTACT & LOCATION */}
-        <section id="contact" className="section-settle bg-white py-18 lg:py-22">
+        <section id="contact" className="scroll-mt-[76px] section-settle bg-white py-16 lg:py-22">
           <div className="mx-auto grid max-w-[1340px] grid-cols-[minmax(0,1fr)] gap-10 px-5 sm:px-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:items-center lg:px-10">
             <div className="min-w-0">
               <h2 className="text-[clamp(1.9rem,3.4vw,2.65rem)] font-bold tracking-[-0.03em] text-[var(--navy)]">
