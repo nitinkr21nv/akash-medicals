@@ -313,8 +313,8 @@ export default function AdminDashboard() {
   // DEMO LOGIN GATE
   if (!authed) {
     return (
-      <div className="flex min-h-screen flex-col bg-[var(--ivory)]">
-        <header className="border-b border-[var(--line)] bg-[var(--ivory)] px-5 py-4 sm:px-8">
+      <div className="flex min-h-screen flex-col bg-[var(--soft-white)]">
+        <header className="border-b border-[var(--line)] bg-white px-5 py-4 sm:px-8">
           <div className="mx-auto flex max-w-[1200px] items-center justify-between">
             <Link href="/" aria-label="Back to Akash Medicals public website">
               <BrandMark />
@@ -327,13 +327,13 @@ export default function AdminDashboard() {
         </header>
 
         <main className="flex flex-1 items-center justify-center px-5 py-12">
-          <div className="w-full max-w-[440px] rounded-[24px] border border-[var(--line)] bg-white p-7 shadow-[0_24px_60px_-32px_rgba(3,44,36,0.18)] sm:p-9">
+          <div className="w-full max-w-[440px] rounded-[24px] border border-[var(--line)] bg-white p-7 shadow-[0_24px_60px_-32px_rgba(7,29,54,0.18)] sm:p-9">
             <div className="inline-flex items-center gap-2 rounded-full border border-[var(--stock-low-border)] bg-[var(--stock-low-bg)] px-3 py-1 text-[12px] font-semibold text-[var(--stock-low)]">
               <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />
               Demo-only login (not production security)
             </div>
 
-            <h1 className="mt-4 text-3xl font-bold tracking-tight text-[var(--forest)]">
+            <h1 className="mt-4 text-3xl font-bold tracking-tight text-[var(--navy)]">
               Staff Login
             </h1>
             <p className="mt-2 text-[14px] leading-relaxed text-[var(--ink-muted)]">
@@ -352,7 +352,7 @@ export default function AdminDashboard() {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder={DEMO_EMAIL}
-                  className="mt-1.5 w-full rounded-xl border border-[var(--line)] bg-[var(--bg-paper)] px-3.5 py-2.5 text-[14px] text-[var(--ink)] focus:border-[var(--emerald)] focus:outline-none"
+                  className="mt-1.5 w-full rounded-xl border border-[var(--line)] bg-[var(--soft-white)] px-3.5 py-2.5 text-[14px] text-[var(--ink)] focus:border-[var(--blue)] focus:outline-none"
                 />
               </div>
 
@@ -367,7 +367,7 @@ export default function AdminDashboard() {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="Enter demo password"
-                  className="mt-1.5 w-full rounded-xl border border-[var(--line)] bg-[var(--bg-paper)] px-3.5 py-2.5 text-[14px] text-[var(--ink)] focus:border-[var(--emerald)] focus:outline-none"
+                  className="mt-1.5 w-full rounded-xl border border-[var(--line)] bg-[var(--soft-white)] px-3.5 py-2.5 text-[14px] text-[var(--ink)] focus:border-[var(--blue)] focus:outline-none"
                 />
               </div>
 
@@ -383,7 +383,7 @@ export default function AdminDashboard() {
               </button>
             </form>
 
-            <div className="mt-6 rounded-2xl border border-[var(--line)] bg-[var(--bg-tint)] p-4 text-[13px]">
+            <div className="mt-6 rounded-2xl border border-[var(--line)] bg-[var(--ice-soft)] p-4 text-[13px]">
               <div className="flex items-center justify-between gap-2">
                 <span className="font-semibold text-[var(--ink)]">Presentation credentials</span>
                 <button
@@ -393,7 +393,7 @@ export default function AdminDashboard() {
                     setPassword(DEMO_PASS);
                     setAuthError("");
                   }}
-                  className="text-[12px] font-semibold text-[var(--emerald)] underline underline-offset-2 cursor-pointer"
+                  className="text-[12px] font-semibold text-[var(--blue)] underline underline-offset-2 cursor-pointer"
                 >
                   Auto-fill
                 </button>
@@ -419,14 +419,14 @@ export default function AdminDashboard() {
   ];
 
   return (
-    <div className="min-h-screen bg-[var(--ivory)] text-[var(--ink)] lg:flex">
-      {/* Desktop Deep-Forest Sidebar */}
-      <aside className="no-print hidden w-[256px] shrink-0 flex-col bg-[var(--forest)] px-5 py-6 text-white lg:sticky lg:top-0 lg:flex lg:h-screen">
+    <div className="min-h-screen bg-[var(--soft-white)] text-[var(--ink)] lg:flex">
+      {/* Desktop Midnight-Navy Sidebar */}
+      <aside className="no-print hidden w-[256px] shrink-0 flex-col bg-[var(--navy)] px-5 py-6 text-white lg:sticky lg:top-0 lg:flex lg:h-screen">
         <Link href="/" className="px-2">
           <BrandMark light />
         </Link>
 
-        <p className="mt-6 px-3 text-[11px] font-medium text-[#7ea194]">
+        <p className="mt-6 px-3 text-[11px] font-medium text-[#7ea0c4]">
           Staff Workspace (Demo)
         </p>
 
@@ -446,8 +446,8 @@ export default function AdminDashboard() {
                 className={cn(
                   "flex items-center gap-2.5 rounded-xl px-3.5 py-2.5 text-left text-[13.5px] font-semibold transition-colors cursor-pointer",
                   active
-                    ? "bg-[#087f5b] text-white"
-                    : "text-[#b0cdc2] hover:bg-white/8 hover:text-white"
+                    ? "bg-[#1769e0] text-white"
+                    : "text-[#a6bdd6] hover:bg-white/8 hover:text-white"
                 )}
               >
                 <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -461,7 +461,7 @@ export default function AdminDashboard() {
           <Link
             href="/"
             target="_blank"
-            className="flex w-full items-center justify-center gap-2 rounded-xl border border-white/15 bg-white/5 px-3 py-2 text-[13px] font-semibold text-[#cdeee1] hover:bg-white/10"
+            className="flex w-full items-center justify-center gap-2 rounded-xl border border-[#66d9ef]/25 bg-white/5 px-3 py-2 text-[13px] font-semibold text-[#66d9ef] hover:bg-white/10"
           >
             View public site
             <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
@@ -469,7 +469,7 @@ export default function AdminDashboard() {
           <button
             type="button"
             onClick={handleLogout}
-            className="flex w-full items-center justify-center gap-2 rounded-xl px-3 py-2 text-[13px] font-medium text-[#9ec0b3] hover:bg-white/8 hover:text-white cursor-pointer"
+            className="flex w-full items-center justify-center gap-2 rounded-xl px-3 py-2 text-[13px] font-medium text-[#9cb5d0] hover:bg-white/8 hover:text-white cursor-pointer"
           >
             <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
             Sign out
@@ -497,7 +497,7 @@ export default function AdminDashboard() {
               </button>
             </div>
           </div>
-          <div className="flex gap-1 overflow-x-auto border-t border-[var(--line)] bg-[var(--ivory)] px-4 py-2">
+          <div className="flex gap-1 overflow-x-auto border-t border-[var(--line)] bg-[var(--soft-white)] px-4 py-2">
             {TABS.map((tab) => {
               const Icon = tab.icon;
               const active = activeTab === tab.key;
@@ -513,8 +513,8 @@ export default function AdminDashboard() {
                   className={cn(
                     "inline-flex shrink-0 items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[12px] font-semibold transition-colors cursor-pointer",
                     active
-                      ? "bg-[var(--forest)] text-white"
-                      : "text-[var(--ink-muted)] hover:bg-[var(--mint-soft)]"
+                      ? "bg-[var(--navy)] text-white"
+                      : "text-[var(--ink-muted)] hover:bg-[var(--ice)]"
                   )}
                 >
                   <Icon className="h-3.5 w-3.5" aria-hidden="true" />
@@ -527,13 +527,13 @@ export default function AdminDashboard() {
 
         {/* Demo Mode Slim Notice */}
         <div className="no-print border-b border-[var(--line)] bg-white px-5 py-2.5 text-[12px] text-[var(--ink-subtle)] sm:px-8">
-          <strong className="text-[var(--forest)]">Demo mode</strong> — LocalStorage state syncs directly to the public website. Not production security.
+          <strong className="text-[var(--navy)]">Demo mode</strong> — LocalStorage state syncs directly to the public website. Not production security.
         </div>
 
       {/* Toast Notification */}
       {toast && (
-        <div className="no-print fixed right-5 bottom-5 z-50 flex items-center gap-2 rounded-xl border border-[var(--stock-in-border)] bg-[var(--forest)] px-4 py-3 text-[13px] font-medium text-white shadow-lg">
-          <CheckCircle2 className="h-4 w-4 text-[#12b886]" aria-hidden="true" />
+        <div className="no-print fixed right-5 bottom-5 z-50 flex items-center gap-2 rounded-xl border border-[var(--stock-in-border)] bg-[var(--navy)] px-4 py-3 text-[13px] font-medium text-white shadow-lg">
+          <CheckCircle2 className="h-4 w-4 text-[#66d9ef]" aria-hidden="true" />
           {toast}
         </div>
       )}
@@ -545,7 +545,7 @@ export default function AdminDashboard() {
             "no-print mb-7 flex flex-col justify-between gap-4 rounded-2xl border p-4 sm:flex-row sm:items-center",
             stale
               ? "border-[var(--stock-low-border)] bg-[var(--stock-low-bg)] text-[var(--stock-low)]"
-              : "border-[var(--stock-in-border)] bg-[var(--stock-in-bg)] text-[var(--emerald)]"
+              : "border-[var(--stock-in-border)] bg-[var(--stock-in-bg)] text-[var(--blue)]"
           )}
         >
           <div className="flex items-start gap-3">
@@ -575,7 +575,7 @@ export default function AdminDashboard() {
             <button
               type="button"
               onClick={() => setActiveTab("upload")}
-              className="rounded-full bg-[var(--emerald)] px-3.5 py-2 text-[12px] font-semibold text-white hover:bg-[var(--emerald-hover)] cursor-pointer"
+              className="rounded-full bg-[var(--blue)] px-3.5 py-2 text-[12px] font-semibold text-white hover:bg-[var(--blue-hover)] cursor-pointer"
             >
               Upload new sheet
             </button>
@@ -613,7 +613,7 @@ export default function AdminDashboard() {
               <div className="rounded-[20px] border border-[var(--line)] bg-white p-6">
                 <div className="flex items-center justify-between gap-2 border-b border-[var(--line)] pb-4">
                   <div className="flex items-center gap-2.5">
-                    <History className="h-5 w-5 text-[var(--emerald)]" aria-hidden="true" />
+                    <History className="h-5 w-5 text-[var(--blue)]" aria-hidden="true" />
                     <h2 className="text-[16px] font-semibold text-[var(--ink)]">Stock upload history</h2>
                   </div>
                   <span className="font-mono-tabular text-[12px] text-[var(--ink-subtle)]">
@@ -625,7 +625,7 @@ export default function AdminDashboard() {
                   {state.uploadHistory.map((item) => (
                     <div
                       key={item.id}
-                      className="rounded-xl border border-[var(--line)] bg-[var(--bg-paper)] p-4 text-[13px]"
+                      className="rounded-xl border border-[var(--line)] bg-[var(--soft-white)] p-4 text-[13px]"
                     >
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <span className="font-semibold text-[var(--ink)]">{item.fileName}</span>
@@ -643,15 +643,15 @@ export default function AdminDashboard() {
                             Invalid skipped: {item.invalidRows}
                           </span>
                         )}
-                        <span className="rounded-full bg-[var(--mint-soft)] px-2.5 py-0.5 text-[var(--emerald)] capitalize">
+                        <span className="rounded-full bg-[var(--ice)] px-2.5 py-0.5 text-[var(--blue)] capitalize">
                           Mode: {item.mode}
                         </span>
                         {item.isSeeded ? (
-                          <span className="rounded-full bg-[var(--surface-muted)] px-2.5 py-0.5 text-[var(--ink-subtle)]">
+                          <span className="rounded-full bg-[var(--ice-soft)] px-2.5 py-0.5 text-[var(--ink-subtle)]">
                             Seeded default
                           </span>
                         ) : (
-                          <span className="rounded-full bg-[var(--stock-in-bg)] px-2.5 py-0.5 text-[var(--forest)]">
+                          <span className="rounded-full bg-[var(--stock-in-bg)] px-2.5 py-0.5 text-[var(--navy)]">
                             Browser upload
                           </span>
                         )}
@@ -680,7 +680,7 @@ export default function AdminDashboard() {
                   onClick={() => setActiveTab("upload")}
                   className="btn-secondary w-full justify-start px-5"
                 >
-                  <Upload className="h-4 w-4 text-[var(--emerald)]" aria-hidden="true" />
+                  <Upload className="h-4 w-4 text-[var(--blue)]" aria-hidden="true" />
                   Upload CSV / Excel stock sheet
                 </button>
                 <button
@@ -688,7 +688,7 @@ export default function AdminDashboard() {
                   onClick={openCredentialsTab}
                   className="btn-secondary w-full justify-start px-5"
                 >
-                  <FileBadge2 className="h-4 w-4 text-[var(--emerald)]" aria-hidden="true" />
+                  <FileBadge2 className="h-4 w-4 text-[var(--blue)]" aria-hidden="true" />
                   Edit licence &amp; pharmacist details
                 </button>
                 <button
@@ -696,7 +696,7 @@ export default function AdminDashboard() {
                   onClick={() => setActiveTab("qr")}
                   className="btn-secondary w-full justify-start px-5"
                 >
-                  <QrCode className="h-4 w-4 text-[var(--emerald)]" aria-hidden="true" />
+                  <QrCode className="h-4 w-4 text-[var(--blue)]" aria-hidden="true" />
                   Generate printable A5 QR standee
                 </button>
 
@@ -742,7 +742,7 @@ export default function AdminDashboard() {
                     value={medSearch}
                     onChange={(e) => setMedSearch(e.target.value)}
                     placeholder="Search medicine name, salt, category, or maker..."
-                    className="w-full rounded-xl border border-[var(--line)] bg-[var(--bg-paper)] py-2.5 pr-4 pl-10 text-[14px] focus:border-[var(--emerald)] focus:outline-none"
+                    className="w-full rounded-xl border border-[var(--line)] bg-[var(--soft-white)] py-2.5 pr-4 pl-10 text-[14px] focus:border-[var(--blue)] focus:outline-none"
                   />
                 </div>
                 <div className="flex flex-wrap gap-2">
@@ -754,8 +754,8 @@ export default function AdminDashboard() {
                       className={cn(
                         "rounded-full border px-3 py-1.5 text-[12px] font-semibold cursor-pointer",
                         medStatusFilter === k
-                          ? "border-[var(--emerald)] bg-[var(--emerald)] text-white"
-                          : "border-[var(--line)] bg-[var(--bg-paper)] text-[var(--ink-muted)]"
+                          ? "border-[var(--blue)] bg-[var(--blue)] text-white"
+                          : "border-[var(--line)] bg-[var(--soft-white)] text-[var(--ink-muted)]"
                       )}
                     >
                       {k === "all" ? "All" : STOCK_STATUS_LABELS[k]}
@@ -768,7 +768,7 @@ export default function AdminDashboard() {
             <div className="overflow-hidden rounded-[20px] border border-[var(--line)] bg-white">
               <div className="overflow-x-auto">
                 <table className="w-full border-collapse text-left text-[14px]">
-                  <thead className="border-b border-[var(--line)] bg-[var(--bg-tint)] text-[12px] font-semibold text-[var(--ink-muted)]">
+                  <thead className="border-b border-[var(--line)] bg-[var(--ice-soft)] text-[12px] font-semibold text-[var(--ink-muted)]">
                     <tr>
                       <th className="px-5 py-3.5">Medicine</th>
                       <th className="px-4 py-3.5">Generic / salt</th>
@@ -780,7 +780,7 @@ export default function AdminDashboard() {
                   </thead>
                   <tbody className="divide-y divide-[var(--line)]">
                     {filteredMeds.map((med) => (
-                      <tr key={med.id} className="hover:bg-[var(--bg-paper)]">
+                      <tr key={med.id} className="hover:bg-[var(--soft-white)]">
                         <td className="px-5 py-3.5">
                           <div className="font-semibold text-[var(--ink)]">{med.name}</div>
                           <div className="text-[12px] text-[var(--ink-subtle)]">
@@ -798,7 +798,7 @@ export default function AdminDashboard() {
                               updateMedicine(med.id, { status: e.target.value as StockStatus });
                               notify(`Marked "${med.name}" as ${STOCK_STATUS_LABELS[e.target.value as StockStatus]}`);
                             }}
-                            className="rounded-lg border border-[var(--line)] bg-white px-2.5 py-1.5 text-[12px] font-semibold text-[var(--ink)] focus:border-[var(--emerald)] focus:outline-none"
+                            className="rounded-lg border border-[var(--line)] bg-white px-2.5 py-1.5 text-[12px] font-semibold text-[var(--ink)] focus:border-[var(--blue)] focus:outline-none"
                           >
                             <option value="in_stock">In Stock</option>
                             <option value="low_stock">Low Stock</option>
@@ -813,7 +813,7 @@ export default function AdminDashboard() {
                             <button
                               type="button"
                               onClick={() => openEditModal(med)}
-                              className="rounded-lg border border-[var(--line)] p-2 text-[var(--ink-muted)] hover:border-[var(--emerald)] hover:text-[var(--emerald)] cursor-pointer"
+                              className="rounded-lg border border-[var(--line)] p-2 text-[var(--ink-muted)] hover:border-[var(--blue)] hover:text-[var(--blue)] cursor-pointer"
                               aria-label={`Edit ${med.name}`}
                             >
                               <Pencil className="h-4 w-4" />
@@ -864,7 +864,7 @@ export default function AdminDashboard() {
                 onClick={downloadSampleStockTemplate}
                 className="btn-secondary"
               >
-                <Download className="h-4 w-4 text-[var(--emerald)]" aria-hidden="true" />
+                <Download className="h-4 w-4 text-[var(--blue)]" aria-hidden="true" />
                 Download sample Excel template
               </button>
             </div>
@@ -885,11 +885,11 @@ export default function AdminDashboard() {
               className={cn(
                 "flex flex-col items-center justify-center rounded-[24px] border-2 border-dashed p-10 text-center transition-colors",
                 isDragging
-                  ? "border-[var(--emerald)] bg-[var(--bg-mint)]/50"
+                  ? "border-[var(--blue)] bg-[var(--bg-mint)]/50"
                   : "border-[var(--line-strong)] bg-white"
               )}
             >
-              <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[var(--bg-tint)] text-[var(--emerald)]">
+              <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[var(--ice-soft)] text-[var(--blue)]">
                 <FileSpreadsheet className="h-6 w-6" aria-hidden="true" />
               </span>
               <p className="mt-4 text-[16px] font-semibold text-[var(--ink)]">
@@ -933,7 +933,7 @@ export default function AdminDashboard() {
                       Preview: {uploadFileName}
                     </h3>
                     <div className="mt-1.5 flex flex-wrap gap-2 text-[12px] font-semibold">
-                      <span className="rounded-full bg-[var(--bg-tint)] px-2.5 py-0.5 text-[var(--ink)]">
+                      <span className="rounded-full bg-[var(--ice-soft)] px-2.5 py-0.5 text-[var(--ink)]">
                         Total rows: {parsedRows.length}
                       </span>
                       <span className="rounded-full bg-[var(--stock-in-bg)] px-2.5 py-0.5 text-[var(--stock-in)]">
@@ -950,7 +950,7 @@ export default function AdminDashboard() {
                       aria-label="Import mode"
                       value={importMode}
                       onChange={(e) => setImportMode(e.target.value as "merge" | "replace")}
-                      className="rounded-xl border border-[var(--line)] bg-[var(--bg-paper)] px-3 py-2 text-[13px] font-medium"
+                      className="rounded-xl border border-[var(--line)] bg-[var(--soft-white)] px-3 py-2 text-[13px] font-medium"
                     >
                       <option value="merge">Merge with existing list</option>
                       <option value="replace">Replace entire stock list</option>
@@ -968,7 +968,7 @@ export default function AdminDashboard() {
 
                 <div className="scroll-slim mt-4 max-h-[380px] overflow-auto">
                   <table className="w-full border-collapse text-left text-[13px]">
-                    <thead className="sticky top-0 border-b border-[var(--line)] bg-[var(--bg-tint)] text-[12px] font-semibold text-[var(--ink-muted)]">
+                    <thead className="sticky top-0 border-b border-[var(--line)] bg-[var(--ice-soft)] text-[12px] font-semibold text-[var(--ink-muted)]">
                       <tr>
                         <th className="px-3 py-2.5">Row</th>
                         <th className="px-3 py-2.5">Validation</th>
@@ -1049,7 +1049,7 @@ export default function AdminDashboard() {
                       onChange={(e) =>
                         setLicenceDraft({ ...licenceDraft, isUnconfirmed: !e.target.checked })
                       }
-                      className="accent-[var(--emerald)]"
+                      className="accent-[var(--blue)]"
                     />
                     Verified
                   </label>
@@ -1074,7 +1074,7 @@ export default function AdminDashboard() {
                       onChange={(e) =>
                         setLicenceDraft({ ...licenceDraft, [f.key]: e.target.value })
                       }
-                      className="mt-1 w-full rounded-xl border border-[var(--line)] bg-[var(--bg-paper)] px-3.5 py-2 text-[14px] focus:border-[var(--emerald)] focus:outline-none"
+                      className="mt-1 w-full rounded-xl border border-[var(--line)] bg-[var(--soft-white)] px-3.5 py-2 text-[14px] focus:border-[var(--blue)] focus:outline-none"
                     />
                   </div>
                 ))}
@@ -1091,7 +1091,7 @@ export default function AdminDashboard() {
                       onChange={(e) =>
                         setPharmacistDraft({ ...pharmacistDraft, isUnconfirmed: !e.target.checked })
                       }
-                      className="accent-[var(--emerald)]"
+                      className="accent-[var(--blue)]"
                     />
                     Verified
                   </label>
@@ -1115,7 +1115,7 @@ export default function AdminDashboard() {
                       onChange={(e) =>
                         setPharmacistDraft({ ...pharmacistDraft, [f.key]: e.target.value })
                       }
-                      className="mt-1 w-full rounded-xl border border-[var(--line)] bg-[var(--bg-paper)] px-3.5 py-2 text-[14px] focus:border-[var(--emerald)] focus:outline-none"
+                      className="mt-1 w-full rounded-xl border border-[var(--line)] bg-[var(--soft-white)] px-3.5 py-2 text-[14px] focus:border-[var(--blue)] focus:outline-none"
                     />
                   </div>
                 ))}
@@ -1132,7 +1132,7 @@ export default function AdminDashboard() {
                       onChange={(e) =>
                         setContactDraft({ ...contactDraft, isUnconfirmed: !e.target.checked })
                       }
-                      className="accent-[var(--emerald)]"
+                      className="accent-[var(--blue)]"
                     />
                     Verified
                   </label>
@@ -1159,7 +1159,7 @@ export default function AdminDashboard() {
                         onChange={(e) =>
                           setContactDraft({ ...contactDraft, [f.key]: e.target.value })
                         }
-                        className="mt-1 w-full rounded-xl border border-[var(--line)] bg-[var(--bg-paper)] px-3.5 py-2 text-[14px] focus:border-[var(--emerald)] focus:outline-none"
+                        className="mt-1 w-full rounded-xl border border-[var(--line)] bg-[var(--soft-white)] px-3.5 py-2 text-[14px] focus:border-[var(--blue)] focus:outline-none"
                       />
                     </div>
                   ))}
@@ -1190,11 +1190,11 @@ export default function AdminDashboard() {
                   value={state.qrBaseUrl}
                   onChange={(e) => updateQrBaseUrl(e.target.value)}
                   placeholder="Leave blank for current origin /#availability"
-                  className="mt-1.5 w-full rounded-xl border border-[var(--line)] bg-[var(--bg-paper)] px-3.5 py-2.5 text-[14px] focus:border-[var(--emerald)] focus:outline-none"
+                  className="mt-1.5 w-full rounded-xl border border-[var(--line)] bg-[var(--soft-white)] px-3.5 py-2.5 text-[14px] focus:border-[var(--blue)] focus:outline-none"
                 />
               </div>
 
-              <div className="rounded-xl border border-[var(--line)] bg-[var(--bg-tint)] p-4 text-[13px] text-[var(--ink-muted)]">
+              <div className="rounded-xl border border-[var(--line)] bg-[var(--ice-soft)] p-4 text-[13px] text-[var(--ink-muted)]">
                 <strong className="text-[var(--ink)]">Printing tip:</strong> Use glossy 250–300 GSM A5 card stock or slip into a standard acrylic tabletop standee holder at the billing counter.
               </div>
             </div>
@@ -1227,7 +1227,7 @@ export default function AdminDashboard() {
               <button
                 type="button"
                 onClick={() => setModalOpen(false)}
-                className="rounded-full p-2 text-[var(--ink-muted)] hover:bg-[var(--bg-tint)] cursor-pointer"
+                className="rounded-full p-2 text-[var(--ink-muted)] hover:bg-[var(--ice-soft)] cursor-pointer"
                 aria-label="Close modal"
               >
                 <X className="h-5 w-5" />
@@ -1246,7 +1246,7 @@ export default function AdminDashboard() {
                     value={formState.name}
                     onChange={(e) => setFormState({ ...formState, name: e.target.value })}
                     placeholder="e.g., Dolo 650"
-                    className="mt-1 w-full rounded-xl border border-[var(--line)] bg-[var(--bg-paper)] px-3.5 py-2 text-[14px] focus:border-[var(--emerald)] focus:outline-none"
+                    className="mt-1 w-full rounded-xl border border-[var(--line)] bg-[var(--soft-white)] px-3.5 py-2 text-[14px] focus:border-[var(--blue)] focus:outline-none"
                   />
                 </div>
                 <div>
@@ -1259,7 +1259,7 @@ export default function AdminDashboard() {
                     value={formState.genericName}
                     onChange={(e) => setFormState({ ...formState, genericName: e.target.value })}
                     placeholder="e.g., Paracetamol"
-                    className="mt-1 w-full rounded-xl border border-[var(--line)] bg-[var(--bg-paper)] px-3.5 py-2 text-[14px] focus:border-[var(--emerald)] focus:outline-none"
+                    className="mt-1 w-full rounded-xl border border-[var(--line)] bg-[var(--soft-white)] px-3.5 py-2 text-[14px] focus:border-[var(--blue)] focus:outline-none"
                   />
                 </div>
                 <div>
@@ -1271,7 +1271,7 @@ export default function AdminDashboard() {
                     value={formState.strength}
                     onChange={(e) => setFormState({ ...formState, strength: e.target.value })}
                     placeholder="e.g., 650 mg"
-                    className="mt-1 w-full rounded-xl border border-[var(--line)] bg-[var(--bg-paper)] px-3.5 py-2 text-[14px] focus:border-[var(--emerald)] focus:outline-none"
+                    className="mt-1 w-full rounded-xl border border-[var(--line)] bg-[var(--soft-white)] px-3.5 py-2 text-[14px] focus:border-[var(--blue)] focus:outline-none"
                   />
                 </div>
                 <div>
@@ -1281,7 +1281,7 @@ export default function AdminDashboard() {
                   <select
                     value={formState.category}
                     onChange={(e) => setFormState({ ...formState, category: e.target.value })}
-                    className="mt-1 w-full rounded-xl border border-[var(--line)] bg-[var(--bg-paper)] px-3.5 py-2 text-[14px] focus:border-[var(--emerald)] focus:outline-none"
+                    className="mt-1 w-full rounded-xl border border-[var(--line)] bg-[var(--soft-white)] px-3.5 py-2 text-[14px] focus:border-[var(--blue)] focus:outline-none"
                   >
                     {MEDICINE_CATEGORIES.map((c) => (
                       <option key={c} value={c}>
@@ -1300,7 +1300,7 @@ export default function AdminDashboard() {
                     value={formState.manufacturer}
                     onChange={(e) => setFormState({ ...formState, manufacturer: e.target.value })}
                     placeholder="e.g., Micro Labs"
-                    className="mt-1 w-full rounded-xl border border-[var(--line)] bg-[var(--bg-paper)] px-3.5 py-2 text-[14px] focus:border-[var(--emerald)] focus:outline-none"
+                    className="mt-1 w-full rounded-xl border border-[var(--line)] bg-[var(--soft-white)] px-3.5 py-2 text-[14px] focus:border-[var(--blue)] focus:outline-none"
                   />
                 </div>
                 <div>
@@ -1312,7 +1312,7 @@ export default function AdminDashboard() {
                     value={formState.packSize}
                     onChange={(e) => setFormState({ ...formState, packSize: e.target.value })}
                     placeholder="e.g., Strip of 15 tablets"
-                    className="mt-1 w-full rounded-xl border border-[var(--line)] bg-[var(--bg-paper)] px-3.5 py-2 text-[14px] focus:border-[var(--emerald)] focus:outline-none"
+                    className="mt-1 w-full rounded-xl border border-[var(--line)] bg-[var(--soft-white)] px-3.5 py-2 text-[14px] focus:border-[var(--blue)] focus:outline-none"
                   />
                 </div>
                 <div>
@@ -1324,7 +1324,7 @@ export default function AdminDashboard() {
                     onChange={(e) =>
                       setFormState({ ...formState, status: e.target.value as StockStatus })
                     }
-                    className="mt-1 w-full rounded-xl border border-[var(--line)] bg-[var(--bg-paper)] px-3.5 py-2 text-[14px] focus:border-[var(--emerald)] focus:outline-none"
+                    className="mt-1 w-full rounded-xl border border-[var(--line)] bg-[var(--soft-white)] px-3.5 py-2 text-[14px] focus:border-[var(--blue)] focus:outline-none"
                   >
                     <option value="in_stock">In Stock</option>
                     <option value="low_stock">Low Stock</option>
@@ -1339,7 +1339,7 @@ export default function AdminDashboard() {
                       onChange={(e) =>
                         setFormState({ ...formState, prescriptionRequired: e.target.checked })
                       }
-                      className="h-4 w-4 accent-[var(--emerald)]"
+                      className="h-4 w-4 accent-[var(--blue)]"
                     />
                     Prescription required (Rx)
                   </label>
@@ -1355,7 +1355,7 @@ export default function AdminDashboard() {
                   value={formState.quantityNote}
                   onChange={(e) => setFormState({ ...formState, quantityNote: e.target.value })}
                   placeholder="e.g., Limited strips left — call before visiting"
-                  className="mt-1 w-full rounded-xl border border-[var(--line)] bg-[var(--bg-paper)] px-3.5 py-2 text-[14px] focus:border-[var(--emerald)] focus:outline-none"
+                  className="mt-1 w-full rounded-xl border border-[var(--line)] bg-[var(--soft-white)] px-3.5 py-2 text-[14px] focus:border-[var(--blue)] focus:outline-none"
                 />
               </div>
 

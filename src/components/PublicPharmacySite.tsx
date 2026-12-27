@@ -33,14 +33,18 @@ import {
 import { BrandMark, StockStatusBadge } from "./BrandUI";
 import { MagneticWrap } from "./MagneticButton";
 import { QrStandeeCard } from "./QrStandeeCard";
-import { HeroPharmacyFallback } from "./three/HeroPharmacyScene";
+import { VirtualPharmacyTour } from "./VirtualPharmacyTour";
+import { HeroBottleFallback } from "./three/HeroBottleExperience";
 
 gsap.registerPlugin(useGSAP, ScrollTrigger);
 
-const HeroPharmacyScene = dynamic(() => import("./three/HeroPharmacyScene"), {
-  ssr: false,
-  loading: () => <HeroPharmacyFallback />,
-});
+const HeroBottleExperience = dynamic(
+  () => import("./three/HeroBottleExperience"),
+  {
+    ssr: false,
+    loading: () => <HeroBottleFallback />,
+  }
+);
 
 const QrScanScene = dynamic(() => import("./three/QrScanScene"), {
   ssr: false,
@@ -48,26 +52,35 @@ const QrScanScene = dynamic(() => import("./three/QrScanScene"), {
 });
 
 const NAV_LINKS = [
+  { id: "story", href: "#story", label: "Explore" },
+  { id: "pharmacy", href: "#pharmacy", label: "Pharmacy" },
   { id: "availability", href: "#availability", label: "Availability" },
-  { id: "about", href: "#about", label: "About" },
   { id: "licences", href: "#licences", label: "Licences" },
   { id: "qr", href: "#qr", label: "QR Code" },
   { id: "contact", href: "#contact", label: "Contact" },
 ];
 
 const PAGE_SIZE = 8;
+const INTRO_SESSION_KEY = "akash_medicals_intro_seen_v1";
 
 export default function PublicPharmacySite() {
   const { state, hydrated } = usePharmacyStore();
   const rootRef = useRef<HTMLDivElement>(null);
-  const heroSectionRef = useRef<HTMLElement>(null);
-  const scrollProgressRef = useRef<number>(0);
+  const storyTrackRef = useRef<HTMLElement>(null);
+
+  // Refs shared directly with R3F useFrame loop (zero React re-renders per frame!)
+  const bottleProgressRef = useRef<number>(0);
+  const introProgressRef = useRef<number>(1);
+
+  const [showIntroBanner, setShowIntroBanner] = useState(false);
+  const [introBrandVisible, setIntroBrandVisible] = useState(false);
+  const [scrollStage, setScrollStage] = useState<"discover" | "opening">("discover");
 
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [pageScrollPct, setPageScrollPct] = useState(0);
-  const [activeNav, setActiveNav] = useState<string>("availability");
+  const [activeNav, setActiveNav] = useState<string>("story");
 
-  // Search, filter & pagination state
+  // Medicine search, filters & pagination
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<"all" | StockStatus>("all");
   const [categoryFilter, setCategoryFilter] = useState<string>("all");
@@ -105,7 +118,65 @@ export default function PublicPharmacySite() {
     return filteredMedicines.slice(start, start + PAGE_SIZE);
   }, [filteredMedicines, safePage]);
 
-  // Smooth scroll progress bar & active nav tracking
+  // Brief 2.4s cinematic opening timeline once per session (skippable & non-blocking!)
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reduced) return;
+
+    let alreadySeen = false;
+    try {
+      alreadySeen = window.sessionStorage.getItem(INTRO_SESSION_KEY) === "true";
+    } catch {
+      alreadySeen = true;
+    }
+    if (alreadySeen) return;
+
+    introProgressRef.current = 0;
+    const startTimer = window.setTimeout(() => {
+      setShowIntroBanner(true);
+    }, 0);
+
+    const tl = gsap.timeline({
+      onComplete: () => {
+        try {
+          window.sessionStorage.setItem(INTRO_SESSION_KEY, "true");
+        } catch {
+          // Ignore
+        }
+        setShowIntroBanner(false);
+        setIntroBrandVisible(false);
+        // Settle smoothly back to closed or current scroll progress
+        bottleProgressRef.current = Math.max(0, window.scrollY / 600);
+      },
+    });
+
+    tl.to(introProgressRef, { current: 1, duration: 1.0, ease: "power3.out" }, 0)
+      .to(bottleProgressRef, { current: 0.78, duration: 1.4, ease: "power2.inOut" }, 0.35)
+      .call(() => setIntroBrandVisible(true), [], 1.05)
+      .to(bottleProgressRef, { current: 0, duration: 0.75, ease: "power2.out" }, 1.85);
+
+    return () => {
+      window.clearTimeout(startTimer);
+      tl.kill();
+    };
+  }, []);
+
+  const handleSkipIntro = () => {
+    try {
+      window.sessionStorage.setItem(INTRO_SESSION_KEY, "true");
+    } catch {
+      // Ignore
+    }
+    gsap.killTweensOf(introProgressRef);
+    gsap.killTweensOf(bottleProgressRef);
+    introProgressRef.current = 1;
+    bottleProgressRef.current = 0;
+    setShowIntroBanner(false);
+    setIntroBrandVisible(false);
+  };
+
+  // Scroll progress bar & active nav indicator
   useEffect(() => {
     const onScroll = () => {
       const docHeight =
@@ -113,8 +184,8 @@ export default function PublicPharmacySite() {
       const pct = docHeight > 0 ? Math.min(100, (window.scrollY / docHeight) * 100) : 0;
       setPageScrollPct(pct);
 
-      const probeY = window.scrollY + 180;
-      let current = "availability";
+      const probeY = window.scrollY + 200;
+      let current = "story";
       for (const link of NAV_LINKS) {
         const el = document.getElementById(link.id);
         if (el && el.offsetTop <= probeY) {
@@ -128,45 +199,36 @@ export default function PublicPharmacySite() {
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
-  // GSAP cinematic entrance + scroll-driven 3D progression
+  // Reversible scroll-driven GSAP ScrollTrigger for Bottle Opening & Exploded View
   useGSAP(
     () => {
-      const reduced =
-        typeof window !== "undefined" &&
-        window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-      // ScrollTrigger syncs 3D hero bottle rotation & drift with native scrolling
-      if (heroSectionRef.current) {
+      if (storyTrackRef.current) {
         ScrollTrigger.create({
-          trigger: heroSectionRef.current,
+          trigger: storyTrackRef.current,
           start: "top top",
-          end: "bottom top",
+          end: "bottom bottom",
           scrub: true,
           onUpdate: (self) => {
-            scrollProgressRef.current = self.progress;
+            bottleProgressRef.current = self.progress;
+            setScrollStage(self.progress > 0.36 ? "opening" : "discover");
           },
         });
       }
 
+      const reduced =
+        typeof window !== "undefined" &&
+        window.matchMedia("(prefers-reduced-motion: reduce)").matches;
       if (reduced) return;
-
-      gsap.from(".hero-enter", {
-        y: 22,
-        duration: 0.78,
-        stagger: 0.08,
-        ease: "power3.out",
-        clearProps: "transform",
-      });
 
       gsap.utils.toArray<HTMLElement>(".section-settle").forEach((el) => {
         gsap.from(el, {
-          y: 20,
+          y: 22,
           duration: 0.65,
           ease: "power2.out",
           clearProps: "transform",
           scrollTrigger: {
             trigger: el,
-            start: "top 90%",
+            start: "top 92%",
             once: true,
           },
         });
@@ -174,6 +236,11 @@ export default function PublicPharmacySite() {
     },
     { scope: rootRef }
   );
+
+  const jumpToAvailability = () => {
+    const el = document.getElementById("availability");
+    if (el) el.scrollIntoView({ behavior: "smooth" });
+  };
 
   const telHref = `tel:${sanitizePhoneForTel(state.contact.phone)}`;
   const hasWhatsApp = Boolean(state.contact.whatsapp && state.contact.whatsapp.trim());
@@ -186,19 +253,19 @@ export default function PublicPharmacySite() {
   const fullAddress = `${state.contact.addressLine1}, ${state.contact.cityStatePin}`;
 
   return (
-    <div ref={rootRef} className="min-h-screen bg-[var(--ivory)] text-[var(--ink)]">
+    <div ref={rootRef} className="min-h-screen bg-[var(--soft-white)] text-[var(--ink)]">
       {/* Scroll progress indicator */}
       <div
-        className="no-print fixed top-0 left-0 z-50 h-[2px] bg-[var(--emerald)] transition-[width] duration-75"
+        className="no-print fixed top-0 left-0 z-50 h-[2.5px] bg-[var(--cyan)] transition-[width] duration-75"
         style={{ width: `${pageScrollPct}%` }}
         aria-hidden="true"
       />
 
-      {/* Minimal sticky navbar */}
-      <header className="no-print sticky top-0 z-40 border-b border-[var(--line)]/80 bg-[var(--ivory)]/88 backdrop-blur-lg">
-        <div className="mx-auto flex h-[68px] max-w-[1320px] items-center justify-between px-5 sm:px-8 lg:px-10">
+      {/* Minimal sticky Midnight-Navy Navbar */}
+      <header className="no-print sticky top-0 z-40 border-b border-[var(--line-dark)] bg-[var(--navy)]/92 text-white backdrop-blur-lg">
+        <div className="mx-auto flex h-[68px] max-w-[1340px] items-center justify-between px-5 sm:px-8 lg:px-10">
           <Link href="/" className="shrink-0" aria-label="Akash Medicals Home">
-            <BrandMark />
+            <BrandMark light />
           </Link>
 
           <nav className="hidden items-center gap-1 lg:flex" aria-label="Primary">
@@ -210,14 +277,12 @@ export default function PublicPharmacySite() {
                   href={link.href}
                   className={cn(
                     "relative rounded-full px-3.5 py-2 text-[14px] font-medium transition-colors",
-                    active
-                      ? "text-[var(--forest)]"
-                      : "text-[var(--ink-subtle)] hover:text-[var(--forest)]"
+                    active ? "text-white" : "text-[#a6bdd6] hover:text-white"
                   )}
                 >
                   {link.label}
                   {active && (
-                    <span className="absolute right-3.5 bottom-1 left-3.5 h-[1.5px] rounded-full bg-[var(--emerald)]" />
+                    <span className="absolute right-3.5 bottom-1 left-3.5 h-[2px] rounded-full bg-[var(--cyan)]" />
                   )}
                 </a>
               );
@@ -227,14 +292,14 @@ export default function PublicPharmacySite() {
           <div className="hidden items-center gap-3 sm:flex">
             <a
               href={telHref}
-              className="hidden items-center gap-1.5 text-[13px] font-semibold text-[var(--forest)] transition-colors hover:text-[var(--emerald)] md:inline-flex"
+              className="hidden items-center gap-1.5 text-[13px] font-semibold text-[#eaf4ff] transition-colors hover:text-[var(--cyan)] md:inline-flex"
             >
-              <Phone className="h-3.5 w-3.5" aria-hidden="true" />
+              <Phone className="h-3.5 w-3.5 text-[var(--cyan)]" aria-hidden="true" />
               <span className="font-mono-tabular">{state.contact.phone}</span>
             </a>
             <Link
               href="/admin"
-              className="rounded-full border border-[var(--line-strong)] bg-white px-4 py-2 text-[13px] font-semibold text-[var(--forest)] transition-colors hover:border-[var(--forest)] hover:bg-[var(--forest)] hover:text-white"
+              className="rounded-full border border-[#66d9ef]/35 bg-[#1769e0]/20 px-4 py-2 text-[13px] font-semibold text-white transition-colors hover:border-[#66d9ef] hover:bg-[#1769e0]"
             >
               Staff Login
             </Link>
@@ -242,7 +307,7 @@ export default function PublicPharmacySite() {
 
           <button
             type="button"
-            className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-[var(--line)] bg-white text-[var(--forest)] sm:hidden"
+            className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-white/20 text-white sm:hidden"
             onClick={() => setMobileMenuOpen((v) => !v)}
             aria-label={mobileMenuOpen ? "Close menu" : "Open menu"}
             aria-expanded={mobileMenuOpen}
@@ -252,20 +317,20 @@ export default function PublicPharmacySite() {
         </div>
 
         {mobileMenuOpen && (
-          <div className="border-t border-[var(--line)] bg-white px-5 py-4 sm:hidden">
+          <div className="border-t border-white/10 bg-[var(--navy-deep)] px-5 py-4 sm:hidden">
             <nav className="flex flex-col gap-1" aria-label="Mobile">
               {NAV_LINKS.map((link) => (
                 <a
                   key={link.href}
                   href={link.href}
                   onClick={() => setMobileMenuOpen(false)}
-                  className="rounded-xl px-3 py-2.5 text-[15px] font-medium text-[var(--ink)] hover:bg-[var(--mint-soft)]"
+                  className="rounded-xl px-3 py-2.5 text-[15px] font-medium text-[#eaf4ff] hover:bg-white/10"
                 >
                   {link.label}
                 </a>
               ))}
-              <div className="mt-3 flex gap-2.5 border-t border-[var(--line)] pt-3">
-                <a href={telHref} className="btn-secondary flex-1 py-2.5 text-[13px]">
+              <div className="mt-3 flex gap-2.5 border-t border-white/10 pt-3">
+                <a href={telHref} className="btn-ghost-dark flex-1 py-2.5 text-[13px]">
                   <Phone className="h-4 w-4" aria-hidden="true" />
                   Call
                 </a>
@@ -279,90 +344,176 @@ export default function PublicPharmacySite() {
       </header>
 
       <main className="no-print">
-        {/* 1. IMMERSIVE SEAMLESS FULL-WIDTH HERO */}
+        {/* SCENES 01 & 02 — CONTINUOUS FULL-WIDTH 3D BOTTLE OPENING & SCROLL STORY */}
         <section
-          ref={heroSectionRef}
-          className="relative overflow-x-clip bg-[radial-gradient(ellipse_at_72%_44%,rgba(205,238,225,0.52)_0%,rgba(248,249,244,0)_58%)]"
+          id="story"
+          ref={storyTrackRef}
+          className="relative h-[195vh] bg-[radial-gradient(ellipse_at_68%_42%,#0f3b70_0%,#071d36_48%,#041326_100%)] text-white"
         >
-          <div className="mx-auto grid min-h-[calc(100svh-68px)] max-w-[1320px] grid-cols-[minmax(0,1fr)] items-center gap-6 px-5 pt-10 pb-12 sm:px-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.08fr)] lg:gap-4 lg:px-10 lg:py-8">
-            <div className="min-w-0 z-10">
-              <div className="hero-enter mb-5 inline-flex items-center gap-2 rounded-full border border-[var(--line)] bg-white/80 px-3.5 py-1.5 text-[12px] font-medium text-[var(--ink-muted)] backdrop-blur-sm">
-                <Star className="h-3.5 w-3.5 fill-[#087f5b] text-[#087f5b]" aria-hidden="true" />
-                <span>5.0 on Justdial (35 ratings)</span>
-                <span className="text-[var(--line-strong)]">·</span>
-                <span>Gorakhpur</span>
-              </div>
+          <div className="sticky top-[68px] h-[calc(100svh-68px)] overflow-hidden">
+            {/* Ambient subtle ice-cyan studio halo */}
+            <div
+              className="pointer-events-none absolute top-1/2 left-[60%] h-[540px] w-[540px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#1769e0]/20 blur-[120px]"
+              aria-hidden="true"
+            />
 
-              <h1 className="hero-enter text-[clamp(2.9rem,6.4vw,5.4rem)] font-bold leading-[0.98] tracking-[-0.04em] text-[var(--forest)] [overflow-wrap:break-word]">
-                Care, closer
-                <br />
-                to home.
-              </h1>
-
-              <p className="hero-enter mt-6 max-w-[440px] text-[1.125rem] leading-[1.58] text-[var(--ink-muted)]">
-                Check medicine availability before you visit Akash Medicals.
-              </p>
-
-              <div className="hero-enter mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
-                <MagneticWrap className="w-full sm:w-auto">
-                  <a href="#availability" className="btn-primary w-full sm:w-auto">
-                    Check Availability
-                    <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                  </a>
-                </MagneticWrap>
-                <MagneticWrap className="w-full sm:w-auto">
-                  <a href="#contact" className="btn-secondary w-full sm:w-auto">
-                    Visit Our Store
-                  </a>
-                </MagneticWrap>
-              </div>
-
-              <div className="hero-enter mt-10 flex flex-wrap items-center gap-x-6 gap-y-2 border-t border-[var(--line)] pt-5 text-[13px] text-[var(--ink-subtle)]">
-                <span className="inline-flex items-center gap-1.5">
-                  <MapPin className="h-3.5 w-3.5 text-[var(--emerald)]" aria-hidden="true" />
-                  {state.contact.addressLine1}
+            {/* Optional non-blocking Intro Controls & Brand Reveal */}
+            {showIntroBanner && (
+              <div className="absolute inset-x-0 top-4 z-30 flex items-center justify-between px-5 sm:px-8 lg:px-10">
+                <span
+                  className={cn(
+                    "text-[13px] font-semibold tracking-tight text-[#66d9ef] transition-opacity duration-500",
+                    introBrandVisible ? "opacity-100" : "opacity-0"
+                  )}
+                >
+                  Akash Medicals · Gorakhpur
                 </span>
-                <span className="inline-flex items-center gap-1.5">
-                  <span className="font-mono-tabular font-semibold text-[var(--forest)]">
-                    {hydrated ? stats.total : 36}
-                  </span>
-                  illustrative medicines listed
-                </span>
+                <button
+                  type="button"
+                  onClick={handleSkipIntro}
+                  className="rounded-full border border-white/25 bg-[#071d36]/80 px-3.5 py-1.5 text-[12px] font-semibold text-white backdrop-blur-md hover:border-[#66d9ef] cursor-pointer"
+                >
+                  Skip Intro
+                </button>
               </div>
-            </div>
+            )}
 
-            {/* Seamless floating 3D scene — ZERO rectangular frame, ZERO badge */}
-            <div className="hero-enter min-w-0 h-[360px] w-full sm:h-[460px] lg:h-[600px]">
-              <HeroPharmacyScene scrollProgressRef={scrollProgressRef} />
+            <div className="mx-auto grid h-full max-w-[1340px] grid-cols-[minmax(0,1fr)] items-center gap-4 px-5 py-6 sm:px-8 lg:grid-cols-[minmax(0,0.92fr)_minmax(0,1.08fr)] lg:px-10">
+              {/* Storytelling Copy smoothly swapping between Scene 01 and Scene 02 */}
+              <div className="relative z-20 min-w-0">
+                {scrollStage === "discover" ? (
+                  <div className="transition-opacity duration-500">
+                    <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-[#66d9ef]/30 bg-[#0c2a4d]/70 px-3.5 py-1.5 text-[12px] font-medium text-[#eaf4ff] backdrop-blur-sm">
+                      <Star className="h-3.5 w-3.5 fill-[#66d9ef] text-[#66d9ef]" aria-hidden="true" />
+                      <span>5.0 on Justdial (35 ratings)</span>
+                      <span className="text-[#66d9ef]/50">·</span>
+                      <span>Betiahata, Gorakhpur</span>
+                    </div>
+
+                    <h1 className="text-[clamp(2.55rem,5.8vw,4.9rem)] font-bold leading-[0.98] tracking-[-0.04em] text-white [overflow-wrap:break-word]">
+                      A new way to
+                      <br />
+                      experience care.
+                    </h1>
+
+                    <p className="mt-5 max-w-[440px] text-[1.0625rem] leading-[1.6] text-[#c5d7ec]">
+                      Your neighbourhood pharmacy, now closer than ever.
+                    </p>
+
+                    <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:items-center">
+                      <MagneticWrap className="w-full sm:w-auto">
+                        <a href="#availability" className="btn-primary w-full sm:w-auto">
+                          Check Availability
+                          <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                        </a>
+                      </MagneticWrap>
+                      <MagneticWrap className="w-full sm:w-auto">
+                        <a href="#pharmacy" className="btn-ghost-dark w-full sm:w-auto">
+                          Explore Pharmacy
+                        </a>
+                      </MagneticWrap>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="transition-opacity duration-500">
+                    <p className="text-[13px] font-semibold text-[#66d9ef]">
+                      Inside every pack
+                    </p>
+                    <h2 className="mt-2 text-[clamp(2.1rem,4.6vw,3.65rem)] font-bold leading-[1.04] tracking-[-0.035em] text-white">
+                      Check stock before
+                      <br />
+                      you step out.
+                    </h2>
+                    <p className="mt-4 max-w-[430px] text-[1.02rem] leading-[1.6] text-[#c5d7ec]">
+                      Search {hydrated ? stats.total : 36} illustrative medicines by name, salt, or form — then visit our counter on Shastri Chowk Road.
+                    </p>
+                    <div className="mt-7 flex flex-wrap gap-3">
+                      <a href="#availability" className="btn-primary">
+                        Search Medicines
+                        <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                      </a>
+                      <a href="#pharmacy" className="btn-ghost-dark">
+                        Enter Virtual Store
+                      </a>
+                    </div>
+                  </div>
+                )}
+
+                <p className="mt-8 hidden text-[12px] text-[#7ea0c4] lg:block">
+                  Scroll to open bottle &amp; explore — reverse scroll to close.
+                </p>
+              </div>
+
+              {/* Seamless Interactive 3D Opening Bottle Canvas */}
+              <div className="min-w-0 h-[340px] w-full sm:h-[440px] lg:h-[620px]">
+                <HeroBottleExperience
+                  progressRef={bottleProgressRef}
+                  introRef={introProgressRef}
+                />
+              </div>
             </div>
           </div>
         </section>
 
-        {/* 2. MEDICINE AVAILABILITY SEARCH (primary customer utility right below hero) */}
-        <section id="availability" className="section-settle border-t border-[var(--line)] bg-white py-18 lg:py-22">
-          <div className="mx-auto max-w-[1320px] px-5 sm:px-8 lg:px-10">
+        {/* SCENE 03 — TRANSITION TO THE INTERACTIVE VIRTUAL PHARMACY */}
+        <section
+          id="pharmacy"
+          className="section-settle border-t border-[var(--line-dark)] bg-[var(--navy-deep)] py-18 text-white lg:py-24"
+        >
+          <div className="mx-auto max-w-[1340px] px-5 sm:px-8 lg:px-10">
+            <div className="mb-10 flex flex-col justify-between gap-4 md:flex-row md:items-end">
+              <div>
+                <p className="text-[13px] font-semibold text-[#66d9ef]">
+                  Interactive virtual pharmacy
+                </p>
+                <h2 className="mt-2 text-[clamp(2rem,4vw,3.1rem)] font-bold leading-[1.06] tracking-[-0.03em] text-white">
+                  Your neighbourhood pharmacy. Reimagined.
+                </h2>
+              </div>
+              <p className="max-w-[360px] text-[13px] text-[#8ea8c6]">
+                Click Explore Our Pharmacy to open the entrance doors and inspect shelves, pharmacist info, licences, and counter QR.
+              </p>
+            </div>
+
+            <VirtualPharmacyTour
+              licence={state.licence}
+              pharmacist={state.pharmacist}
+              storeAddress={fullAddress}
+              storePhone={state.contact.phone}
+              qrUrl={state.qrBaseUrl}
+              totalMedicines={hydrated ? stats.total : 36}
+              inStockCount={hydrated ? stats.inStock : 27}
+              onJumpToAvailability={jumpToAvailability}
+            />
+          </div>
+        </section>
+
+        {/* MEDICINE AVAILABILITY DIRECTORY */}
+        <section
+          id="availability"
+          className="section-settle bg-[var(--soft-white)] py-18 lg:py-22"
+        >
+          <div className="mx-auto max-w-[1340px] px-5 sm:px-8 lg:px-10">
             <div className="flex flex-col justify-between gap-4 md:flex-row md:items-end">
               <div>
-                <h2 className="text-[clamp(1.85rem,3.4vw,2.65rem)] font-bold tracking-[-0.03em] text-[var(--forest)]">
+                <h2 className="text-[clamp(1.85rem,3.4vw,2.65rem)] font-bold tracking-[-0.03em] text-[var(--navy)]">
                   Medicine availability
                 </h2>
-                <p className="mt-2 text-[15px] text-[var(--ink-muted)]">
-                  Illustrative demo inventory · Updated{" "}
-                  <span className="font-mono-tabular font-medium text-[var(--forest)]">
+                <p className="mt-1.5 text-[14px] text-[var(--ink-muted)]">
+                  Sample demo records · Last updated{" "}
+                  <span className="font-mono-tabular font-semibold text-[var(--navy)]">
                     {hydrated ? formatDisplayDate(state.lastStockUpdatedAt) : "26 Dec 2026"}
                   </span>
                 </p>
               </div>
-              <div className="inline-flex items-center gap-3 text-[13px] text-[var(--ink-subtle)]">
-                <span>Demo data only</span>
-                <span>·</span>
-                <span>In-store dispensing only</span>
-              </div>
+              <span className="text-[12px] font-medium text-[var(--ink-subtle)]">
+                In-store dispensing only · No online ordering
+              </span>
             </div>
 
             {/* Search & Filters */}
             <div className="mt-8 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-              <div className="relative flex-1 lg:max-w-[520px]">
+              <div className="relative flex-1 lg:max-w-[500px]">
                 <Search
                   className="pointer-events-none absolute top-1/2 left-4 h-4 w-4 -translate-y-1/2 text-[var(--ink-subtle)]"
                   aria-hidden="true"
@@ -376,7 +527,7 @@ export default function PublicPharmacySite() {
                   }}
                   placeholder="Search medicine, salt, form, or manufacturer..."
                   aria-label="Search medicines"
-                  className="w-full rounded-full border border-[var(--line)] bg-[var(--ivory)] py-2.5 pr-4 pl-11 text-[14px] text-[var(--ink)] placeholder:text-[var(--ink-subtle)] focus:border-[var(--emerald)] focus:outline-none"
+                  className="w-full rounded-full border border-[var(--line)] bg-white py-2.5 pr-4 pl-11 text-[14px] text-[var(--ink)] placeholder:text-[var(--ink-subtle)] focus:border-[var(--blue)] focus:outline-none"
                 />
               </div>
 
@@ -388,7 +539,7 @@ export default function PublicPharmacySite() {
                     setCurrentPage(1);
                   }}
                   aria-label="Filter by category"
-                  className="rounded-full border border-[var(--line)] bg-[var(--ivory)] px-4 py-2 text-[13px] font-medium text-[var(--ink)] focus:border-[var(--emerald)] focus:outline-none"
+                  className="rounded-full border border-[var(--line)] bg-white px-4 py-2 text-[13px] font-medium text-[var(--ink)] focus:border-[var(--blue)] focus:outline-none"
                 >
                   <option value="all">All categories</option>
                   {MEDICINE_CATEGORIES.map((cat) => (
@@ -416,8 +567,8 @@ export default function PublicPharmacySite() {
                       className={cn(
                         "rounded-full border px-3.5 py-2 text-[13px] font-semibold transition-colors cursor-pointer",
                         active
-                          ? "border-[var(--forest)] bg-[var(--forest)] text-white"
-                          : "border-[var(--line)] bg-white text-[var(--ink-muted)] hover:border-[var(--forest)] hover:text-[var(--forest)]"
+                          ? "border-[var(--navy)] bg-[var(--navy)] text-white"
+                          : "border-[var(--line)] bg-white text-[var(--ink-muted)] hover:border-[var(--blue)] hover:text-[var(--blue)]"
                       )}
                     >
                       {opt.label}
@@ -427,15 +578,15 @@ export default function PublicPharmacySite() {
               </div>
             </div>
 
-            {/* Compact Paginated Table */}
+            {/* Compact Paginated Directory */}
             <div className="mt-6 overflow-hidden rounded-2xl border border-[var(--line)] bg-white">
               {paginatedMedicines.length === 0 ? (
                 <div className="px-6 py-14 text-center">
-                  <p className="text-lg font-semibold text-[var(--forest)]">
+                  <p className="text-lg font-semibold text-[var(--navy)]">
                     No matching medicines found
                   </p>
                   <p className="mt-1 text-[14px] text-[var(--ink-muted)]">
-                    Try another keyword or call {state.contact.phone} to check availability.
+                    Try another search or call {state.contact.phone} to check availability.
                   </p>
                   <button
                     type="button"
@@ -454,7 +605,7 @@ export default function PublicPharmacySite() {
                 <>
                   <div className="hidden overflow-x-auto md:block">
                     <table className="w-full border-collapse text-left text-[14px]">
-                      <thead className="border-b border-[var(--line)] bg-[var(--ivory)] text-[12px] font-semibold text-[var(--ink-subtle)]">
+                      <thead className="border-b border-[var(--line)] bg-[var(--ice-soft)] text-[12px] font-semibold text-[var(--ink-subtle)]">
                         <tr>
                           <th className="px-5 py-3.5">Medicine</th>
                           <th className="px-4 py-3.5">Generic / salt</th>
@@ -468,15 +619,15 @@ export default function PublicPharmacySite() {
                         {paginatedMedicines.map((med) => (
                           <tr
                             key={med.id}
-                            className="transition-colors hover:bg-[var(--ivory)]/75"
+                            className="transition-colors hover:bg-[var(--ice-soft)]/70"
                           >
                             <td className="px-5 py-3.5">
                               <div className="flex items-center gap-2">
-                                <span className="font-semibold text-[var(--forest)]">
+                                <span className="font-semibold text-[var(--navy)]">
                                   {med.name}
                                 </span>
                                 {med.prescriptionRequired && (
-                                  <span className="rounded bg-[var(--mint-soft)] px-1.5 py-0.5 text-[11px] font-semibold text-[var(--emerald)]">
+                                  <span className="rounded bg-[var(--ice)] px-1.5 py-0.5 text-[11px] font-semibold text-[var(--blue)]">
                                     Rx
                                   </span>
                                 )}
@@ -509,16 +660,16 @@ export default function PublicPharmacySite() {
                     </table>
                   </div>
 
-                  {/* Mobile Compact Cards */}
+                  {/* Mobile Cards */}
                   <div className="divide-y divide-[var(--line)] md:hidden">
                     {paginatedMedicines.map((med) => (
                       <div key={med.id} className="p-4">
                         <div className="flex items-start justify-between gap-3">
                           <div>
                             <div className="flex items-center gap-1.5">
-                              <p className="font-semibold text-[var(--forest)]">{med.name}</p>
+                              <p className="font-semibold text-[var(--navy)]">{med.name}</p>
                               {med.prescriptionRequired && (
-                                <span className="rounded bg-[var(--mint-soft)] px-1.5 py-0.5 text-[11px] font-semibold text-[var(--emerald)]">
+                                <span className="rounded bg-[var(--ice)] px-1.5 py-0.5 text-[11px] font-semibold text-[var(--blue)]">
                                   Rx
                                 </span>
                               )}
@@ -541,17 +692,17 @@ export default function PublicPharmacySite() {
               )}
             </div>
 
-            {/* Pagination Controls */}
+            {/* Pagination */}
             {filteredMedicines.length > PAGE_SIZE && (
               <div className="mt-5 flex flex-col items-center justify-between gap-3 sm:flex-row">
                 <p className="text-[13px] text-[var(--ink-subtle)]">
                   Showing{" "}
-                  <span className="font-mono-tabular font-semibold text-[var(--forest)]">
+                  <span className="font-mono-tabular font-semibold text-[var(--navy)]">
                     {(safePage - 1) * PAGE_SIZE + 1}–
                     {Math.min(safePage * PAGE_SIZE, filteredMedicines.length)}
                   </span>{" "}
                   of{" "}
-                  <span className="font-mono-tabular font-semibold text-[var(--forest)]">
+                  <span className="font-mono-tabular font-semibold text-[var(--navy)]">
                     {filteredMedicines.length}
                   </span>
                 </p>
@@ -561,7 +712,7 @@ export default function PublicPharmacySite() {
                     type="button"
                     disabled={safePage === 1}
                     onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-                    className="inline-flex h-9 items-center gap-1 rounded-full border border-[var(--line)] bg-white px-3.5 text-[13px] font-medium text-[var(--forest)] disabled:opacity-40 cursor-pointer"
+                    className="inline-flex h-9 items-center gap-1 rounded-full border border-[var(--line)] bg-white px-3.5 text-[13px] font-medium text-[var(--navy)] disabled:opacity-40 cursor-pointer"
                   >
                     <ChevronLeft className="h-4 w-4" />
                     Prev
@@ -574,8 +725,8 @@ export default function PublicPharmacySite() {
                       className={cn(
                         "h-9 w-9 rounded-full text-[13px] font-semibold transition-colors cursor-pointer",
                         safePage === page
-                          ? "bg-[var(--forest)] text-white"
-                          : "border border-[var(--line)] bg-white text-[var(--ink-muted)] hover:border-[var(--forest)]"
+                          ? "bg-[var(--navy)] text-white"
+                          : "border border-[var(--line)] bg-white text-[var(--ink-muted)] hover:border-[var(--blue)]"
                       )}
                     >
                       {page}
@@ -585,7 +736,7 @@ export default function PublicPharmacySite() {
                     type="button"
                     disabled={safePage === totalPages}
                     onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
-                    className="inline-flex h-9 items-center gap-1 rounded-full border border-[var(--line)] bg-white px-3.5 text-[13px] font-medium text-[var(--forest)] disabled:opacity-40 cursor-pointer"
+                    className="inline-flex h-9 items-center gap-1 rounded-full border border-[var(--line)] bg-white px-3.5 text-[13px] font-medium text-[var(--navy)] disabled:opacity-40 cursor-pointer"
                   >
                     Next
                     <ChevronRight className="h-4 w-4" />
@@ -595,46 +746,19 @@ export default function PublicPharmacySite() {
             )}
 
             <p className="mt-4 text-[12px] text-[var(--ink-subtle)]">
-              Sample listings are for demonstration only. Prescription (Rx) medicines require a valid prescription at the counter.
+              Sample records shown for demonstration. Please call to confirm stock; prescription (Rx) medicines require a valid prescription.
             </p>
           </div>
         </section>
 
-        {/* 3. ABOUT AKASH MEDICALS */}
-        <section id="about" className="section-settle py-18 lg:py-24">
-          <div className="mx-auto grid max-w-[1320px] grid-cols-[minmax(0,1fr)] items-center gap-10 px-5 sm:px-8 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:gap-14 lg:px-10">
-            <div className="min-w-0">
-              <h2 className="text-[clamp(2rem,3.8vw,3rem)] font-bold leading-[1.08] tracking-[-0.03em] text-[var(--forest)]">
-                Your local pharmacy.
-                <br />
-                Now online.
-              </h2>
-              <p className="mt-5 max-w-[460px] text-[1.0625rem] leading-[1.68] text-[var(--ink-muted)]">
-                Akash Medicals on Betiahata, Shastri Chowk Road helps Gorakhpur families confirm medicine stock before stepping out. No app downloads, no online checkout — simply check availability and visit the counter.
-              </p>
-            </div>
-
-            <div className="min-w-0">
-              <figure className="overflow-hidden rounded-[28px] bg-[#f8f9f4]">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src="/images/pharmacy-concept.jpg"
-                  alt="Illustrative architectural concept of a modern Akash Medicals pharmacy storefront"
-                  className="h-auto w-full object-contain transition-transform duration-500 ease-out hover:scale-[1.015] mix-blend-multiply"
-                />
-                <figcaption className="mt-2 text-center text-[12px] text-[var(--ink-subtle)]">
-                  Illustrative concept — not a photograph of the actual store.
-                </figcaption>
-              </figure>
-            </div>
-          </div>
-        </section>
-
-        {/* 4. COMPACT LICENCE & PHARMACIST LEDGER */}
-        <section id="licences" className="section-settle border-y border-[var(--line)] bg-white py-16 lg:py-20">
-          <div className="mx-auto max-w-[1320px] px-5 sm:px-8 lg:px-10">
+        {/* LICENCE & PHARMACIST INFORMATION */}
+        <section
+          id="licences"
+          className="section-settle border-y border-[var(--line)] bg-[var(--ice)]/55 py-16 lg:py-20"
+        >
+          <div className="mx-auto max-w-[1340px] px-5 sm:px-8 lg:px-10">
             <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-end">
-              <h2 className="text-[clamp(1.65rem,2.8vw,2.2rem)] font-bold tracking-[-0.025em] text-[var(--forest)]">
+              <h2 className="text-[clamp(1.65rem,2.8vw,2.2rem)] font-bold tracking-[-0.025em] text-[var(--navy)]">
                 Licence &amp; pharmacist details
               </h2>
               <span className="text-[12px] font-medium text-[var(--stock-low)]">
@@ -643,9 +767,9 @@ export default function PublicPharmacySite() {
             </div>
 
             <div className="mt-8 grid gap-6 md:grid-cols-2">
-              <div className="rounded-2xl border border-[var(--line)] bg-[var(--ivory)] p-6">
-                <div className="flex items-center gap-2.5 text-[15px] font-bold text-[var(--forest)]">
-                  <FileBadge2 className="h-4.5 w-4.5 text-[var(--emerald)]" aria-hidden="true" />
+              <div className="rounded-2xl border border-[var(--line)] bg-white p-6">
+                <div className="flex items-center gap-2.5 text-[15px] font-bold text-[var(--navy)]">
+                  <FileBadge2 className="h-4.5 w-4.5 text-[var(--blue)]" aria-hidden="true" />
                   Drug Licence (Form 20 &amp; 21)
                 </div>
                 <dl className="mt-4 space-y-2.5 text-[13px]">
@@ -670,9 +794,9 @@ export default function PublicPharmacySite() {
                 </dl>
               </div>
 
-              <div className="rounded-2xl border border-[var(--line)] bg-[var(--ivory)] p-6">
-                <div className="flex items-center gap-2.5 text-[15px] font-bold text-[var(--forest)]">
-                  <UserCheck className="h-4.5 w-4.5 text-[var(--emerald)]" aria-hidden="true" />
+              <div className="rounded-2xl border border-[var(--line)] bg-white p-6">
+                <div className="flex items-center gap-2.5 text-[15px] font-bold text-[var(--navy)]">
+                  <UserCheck className="h-4.5 w-4.5 text-[var(--blue)]" aria-hidden="true" />
                   Registered Pharmacist
                 </div>
                 <dl className="mt-4 space-y-2.5 text-[13px]">
@@ -698,17 +822,20 @@ export default function PublicPharmacySite() {
           </div>
         </section>
 
-        {/* 5. QR CODE EXPERIENCE */}
-        <section id="qr" className="section-settle bg-[var(--forest)] py-18 text-white lg:py-24">
-          <div className="mx-auto grid max-w-[1320px] grid-cols-[minmax(0,1fr)] items-center gap-12 px-5 sm:px-8 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] lg:px-10">
+        {/* COUNTER QR CODE EXPERIENCE */}
+        <section
+          id="qr"
+          className="section-settle bg-[var(--navy)] py-18 text-white lg:py-24"
+        >
+          <div className="mx-auto grid max-w-[1340px] grid-cols-[minmax(0,1fr)] items-center gap-12 px-5 sm:px-8 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] lg:px-10">
             <div className="min-w-0">
               <h2 className="text-[clamp(2rem,3.6vw,2.9rem)] font-bold leading-[1.08] tracking-[-0.03em] text-white">
                 Scan at the counter.
                 <br />
                 Save for next time.
               </h2>
-              <p className="mt-4 max-w-[460px] text-[1rem] leading-[1.6] text-[#b0cdc2]">
-                Print the A5 acrylic standee for the counter so customers can check stock on their own phone in seconds.
+              <p className="mt-4 max-w-[460px] text-[1rem] leading-[1.6] text-[#a6bdd6]">
+                Display the printable A5 acrylic standee at the billing counter so customers can check stock on their own phone without an app.
               </p>
               <div className="mt-6">
                 <QrScanScene />
@@ -727,11 +854,11 @@ export default function PublicPharmacySite() {
           </div>
         </section>
 
-        {/* 6. CONTACT & LOCATION */}
-        <section id="contact" className="section-settle py-18 lg:py-22">
-          <div className="mx-auto grid max-w-[1320px] grid-cols-[minmax(0,1fr)] gap-10 px-5 sm:px-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:items-center lg:px-10">
+        {/* CONTACT & LOCATION */}
+        <section id="contact" className="section-settle bg-white py-18 lg:py-22">
+          <div className="mx-auto grid max-w-[1340px] grid-cols-[minmax(0,1fr)] gap-10 px-5 sm:px-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:items-center lg:px-10">
             <div className="min-w-0">
-              <h2 className="text-[clamp(1.9rem,3.4vw,2.65rem)] font-bold tracking-[-0.03em] text-[var(--forest)]">
+              <h2 className="text-[clamp(1.9rem,3.4vw,2.65rem)] font-bold tracking-[-0.03em] text-[var(--navy)]">
                 Visit Akash Medicals
               </h2>
               <p className="mt-3 max-w-[440px] text-[1rem] leading-[1.6] text-[var(--ink-muted)]">
@@ -751,7 +878,7 @@ export default function PublicPharmacySite() {
                   rel="noopener noreferrer"
                   className="btn-secondary"
                 >
-                  <MapPin className="h-4 w-4 text-[var(--emerald)]" aria-hidden="true" />
+                  <MapPin className="h-4 w-4 text-[var(--blue)]" aria-hidden="true" />
                   Directions
                   <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
                 </a>
@@ -762,7 +889,7 @@ export default function PublicPharmacySite() {
                     rel="noopener noreferrer"
                     className="btn-secondary"
                   >
-                    <MessageCircle className="h-4 w-4 text-[var(--emerald)]" aria-hidden="true" />
+                    <MessageCircle className="h-4 w-4 text-[var(--blue)]" aria-hidden="true" />
                     WhatsApp
                   </a>
                 )}
@@ -770,9 +897,9 @@ export default function PublicPharmacySite() {
             </div>
 
             <div className="grid gap-4 sm:grid-cols-2">
-              <div className="rounded-2xl border border-[var(--line)] bg-white p-5">
-                <MapPin className="h-5 w-5 text-[var(--emerald)]" aria-hidden="true" />
-                <p className="mt-3 text-[14px] font-bold text-[var(--forest)]">Address</p>
+              <div className="rounded-2xl border border-[var(--line)] bg-[var(--soft-white)] p-5">
+                <MapPin className="h-5 w-5 text-[var(--blue)]" aria-hidden="true" />
+                <p className="mt-3 text-[14px] font-bold text-[var(--navy)]">Address</p>
                 <p className="mt-1 text-[13px] leading-relaxed text-[var(--ink-muted)]">
                   {state.contact.addressLine1}
                   <br />
@@ -780,9 +907,9 @@ export default function PublicPharmacySite() {
                 </p>
               </div>
 
-              <div className="rounded-2xl border border-[var(--line)] bg-white p-5">
-                <Clock className="h-5 w-5 text-[var(--emerald)]" aria-hidden="true" />
-                <p className="mt-3 text-[14px] font-bold text-[var(--forest)]">Hours &amp; WhatsApp</p>
+              <div className="rounded-2xl border border-[var(--line)] bg-[var(--soft-white)] p-5">
+                <Clock className="h-5 w-5 text-[var(--blue)]" aria-hidden="true" />
+                <p className="mt-3 text-[14px] font-bold text-[var(--navy)]">Hours &amp; WhatsApp</p>
                 <p className="mt-1 text-[13px] leading-relaxed text-[var(--ink-muted)]">
                   Hours: {state.contact.openingHoursWeekdays}
                   <br />
@@ -794,12 +921,12 @@ export default function PublicPharmacySite() {
         </section>
       </main>
 
-      {/* 7. MINIMAL PREMIUM FOOTER */}
-      <footer className="no-print border-t border-[var(--line-dark)] bg-[var(--forest-deep)] text-[#b0cdc2]">
-        <div className="mx-auto flex max-w-[1320px] flex-col gap-6 px-5 py-12 sm:px-8 lg:flex-row lg:items-center lg:justify-between lg:px-10">
+      {/* MINIMAL PREMIUM FOOTER */}
+      <footer className="no-print border-t border-[var(--line-dark)] bg-[var(--navy-deep)] text-[#a6bdd6]">
+        <div className="mx-auto flex max-w-[1340px] flex-col gap-6 px-5 py-12 sm:px-8 lg:flex-row lg:items-center lg:justify-between lg:px-10">
           <div>
             <BrandMark light />
-            <p className="mt-2.5 text-[13px] text-[#8baea1]">
+            <p className="mt-2.5 text-[13px] text-[#7ea0c4]">
               {state.contact.addressLine1}, {state.contact.cityStatePin} · {state.contact.phone}
             </p>
           </div>
@@ -810,13 +937,13 @@ export default function PublicPharmacySite() {
                 {link.label}
               </a>
             ))}
-            <Link href="/admin" className="font-semibold text-[#cdeee1] hover:text-white">
+            <Link href="/admin" className="font-semibold text-[#66d9ef] hover:text-white">
               Staff Login
             </Link>
           </div>
         </div>
         <div className="border-t border-white/10">
-          <div className="mx-auto flex max-w-[1320px] flex-col justify-between gap-2 px-5 py-4 text-[12px] text-[#7ea194] sm:flex-row sm:px-8 lg:px-10">
+          <div className="mx-auto flex max-w-[1340px] flex-col justify-between gap-2 px-5 py-4 text-[12px] text-[#7290b2] sm:flex-row sm:px-8 lg:px-10">
             <span>© 2026 Akash Medicals, Gorakhpur</span>
             <span>Demo data only · Availability &amp; Rx verified in store · Solvrex Demo</span>
           </div>

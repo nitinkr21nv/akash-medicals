@@ -17,9 +17,13 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Akash Medicals, Gorakhpur — Care, closer to home.",
+  title: "Akash Medicals, Gorakhpur — A new way to experience care.",
   description:
-    "Check medicine availability before you visit Akash Medicals, Betiahata, Shastri Chowk Road, Gorakhpur. Call +91 79056 40340.",
+    "Explore Akash Medicals, Betiahata, Shastri Chowk Road, Gorakhpur. Check medicine availability, drug licence details, pharmacist info, and counter QR access. Demo presentation.",
+  robots: {
+    index: false,
+    follow: false,
+  },
 };
 
 export default function RootLayout({
@@ -29,7 +33,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" className={`${jakarta.variable} ${geistMono.variable}`}>
-      <body className="min-h-screen antialiased selection:bg-[#cdeee1] selection:text-[#032c24]">
+      <body className="min-h-screen antialiased selection:bg-[#eaf4ff] selection:text-[#071d36]">
         {children}
       </body>
     </html>

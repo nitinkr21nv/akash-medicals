@@ -11,7 +11,7 @@ export function BrandMark({ light = false }: { light?: boolean }) {
       <span
         className={cn(
           "flex h-8 w-8 shrink-0 items-center justify-center rounded-lg",
-          light ? "bg-[#12b886] text-[#02211b]" : "bg-[var(--forest)] text-white"
+          light ? "bg-[#1769e0] text-white" : "bg-[var(--navy)] text-white"
         )}
         aria-hidden="true"
       >
@@ -21,7 +21,7 @@ export function BrandMark({ light = false }: { light?: boolean }) {
         </svg>
       </span>
       <span className="text-[1.02rem] font-bold tracking-[-0.025em]">
-        <span className={light ? "text-white" : "text-[var(--forest)]"}>
+        <span className={light ? "text-white" : "text-[var(--navy)]"}>
           Akash Medicals
         </span>
       </span>

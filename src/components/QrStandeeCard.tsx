@@ -51,16 +51,16 @@ export function QrStandeeCard({
     ctx.fillStyle = "#ffffff";
     ctx.fillRect(0, 0, out.width, out.height);
 
-    // Forest green header block
-    ctx.fillStyle = "#032c24";
+    // Midnight Navy header block
+    ctx.fillStyle = "#071d36";
     ctx.fillRect(0, 0, out.width, 390);
-    ctx.fillStyle = "#087f5b";
+    ctx.fillStyle = "#1769e0";
     ctx.fillRect(0, 390, out.width, 18);
 
     // Cross emblem
-    ctx.fillStyle = "#12b886";
+    ctx.fillStyle = "#66d9ef";
     ctx.fillRect(580, 62, 80, 80);
-    ctx.fillStyle = "#032c24";
+    ctx.fillStyle = "#071d36";
     ctx.fillRect(610, 76, 20, 52);
     ctx.fillRect(594, 92, 52, 20);
 
@@ -70,43 +70,43 @@ export function QrStandeeCard({
     ctx.textAlign = "center";
     ctx.fillText(storeName, 620, 238);
 
-    ctx.fillStyle = "#cdeee1";
+    ctx.fillStyle = "#66d9ef";
     ctx.font = "500 34px system-ui, sans-serif";
     ctx.fillText("Gorakhpur · Retail Pharmacy", 620, 300);
 
-    ctx.fillStyle = "#d7ede2";
+    ctx.fillStyle = "#eaf4ff";
     ctx.font = "500 26px system-ui, sans-serif";
     ctx.fillText("Scan to Check Live Medicine Availability", 620, 352);
 
     // QR frame
-    ctx.strokeStyle = "#d4e0da";
+    ctx.strokeStyle = "#d9e4f0";
     ctx.lineWidth = 4;
     ctx.strokeRect(270, 510, 700, 700);
     ctx.drawImage(qrCanvas, 310, 550, 620, 620);
 
     // Instructions
-    ctx.fillStyle = "#0b1f17";
+    ctx.fillStyle = "#071d36";
     ctx.font = "700 44px system-ui, sans-serif";
     ctx.fillText("No app download required", 620, 1300);
 
-    ctx.fillStyle = "#425c51";
+    ctx.fillStyle = "#3d526b";
     ctx.font = "400 32px system-ui, sans-serif";
     ctx.fillText("Point your phone camera at this QR code", 620, 1356);
     ctx.fillText("to view In Stock, Low Stock & Out of Stock updates.", 620, 1404);
 
     // URL pill
-    ctx.fillStyle = "#eef6f2";
+    ctx.fillStyle = "#eaf4ff";
     ctx.fillRect(140, 1458, 960, 70);
-    ctx.fillStyle = "#065f46";
+    ctx.fillStyle = "#1769e0";
     ctx.font = "500 26px monospace";
     const truncated =
       resolvedUrl.length > 52 ? `${resolvedUrl.slice(0, 49)}...` : resolvedUrl;
     ctx.fillText(truncated, 620, 1502);
 
     // Footer strip
-    ctx.fillStyle = "#eef6f2";
+    ctx.fillStyle = "#eaf4ff";
     ctx.fillRect(0, 1580, out.width, 168);
-    ctx.fillStyle = "#0b1f17";
+    ctx.fillStyle = "#071d36";
     ctx.font = "600 28px system-ui, sans-serif";
     const shortAddr = address.length > 62 ? `${address.slice(0, 59)}...` : address;
     ctx.fillText(shortAddr, 620, 1644);
@@ -147,8 +147,8 @@ export function QrStandeeCard({
           compact ? "max-w-[340px]" : "max-w-[380px]"
         )}
       >
-        <div className="bg-[var(--forest)] px-6 py-6 text-white">
-          <div className="mx-auto mb-3 flex h-10 w-10 items-center justify-center rounded-xl bg-[#12b886] text-[#02211b]">
+        <div className="bg-[var(--navy)] px-6 py-6 text-white">
+          <div className="mx-auto mb-3 flex h-10 w-10 items-center justify-center rounded-xl bg-[#1769e0] text-white">
             <svg viewBox="0 0 24 24" className="h-5 w-5" fill="currentColor" aria-hidden="true">
               <rect x="9.5" y="4" width="5" height="16" rx="1.2" />
               <rect x="4" y="9.5" width="16" height="5" rx="1.2" />
@@ -157,11 +157,11 @@ export function QrStandeeCard({
           <h3 className="text-2xl font-bold tracking-tight">
             {storeName}
           </h3>
-          <p className="mt-1 text-[13px] font-medium text-[#cdeee1]">
+          <p className="mt-1 text-[13px] font-medium text-[#66d9ef]">
             Scan to check medicine availability
           </p>
         </div>
-        <div className="h-1.5 w-full bg-[#087f5b]" />
+        <div className="h-1.5 w-full bg-[#1769e0]" />
 
         <div className="flex flex-1 flex-col items-center justify-center px-6 py-6">
           <div
@@ -172,7 +172,7 @@ export function QrStandeeCard({
               value={resolvedUrl || "https://akashmedicals.demo"}
               size={compact ? 172 : 200}
               bgColor="#ffffff"
-              fgColor="#033d2e"
+              fgColor="#071d36"
               level="M"
               includeMargin={false}
             />
@@ -183,12 +183,12 @@ export function QrStandeeCard({
           <p className="mt-1 text-[12px] text-[var(--ink-subtle)]">
             In Stock, Low Stock &amp; Out of Stock — No app required
           </p>
-          <p className="mt-3 max-w-full truncate rounded-full bg-[var(--bg-tint)] px-3 py-1 font-mono-tabular text-[11px] text-[var(--emerald)]">
+          <p className="mt-3 max-w-full truncate rounded-full bg-[var(--ice)] px-3 py-1 font-mono-tabular text-[11px] text-[var(--blue)]">
             {resolvedUrl}
           </p>
         </div>
 
-        <div className="border-t border-[var(--line)] bg-[var(--bg-tint)] px-5 py-3.5 text-[11px] text-[var(--ink-muted)]">
+        <div className="border-t border-[var(--line)] bg-[var(--ice-soft)] px-5 py-3.5 text-[11px] text-[var(--ink-muted)]">
           <p className="font-medium text-[var(--ink)]">{address}</p>
           <p className="mt-0.5 font-mono-tabular">
             {phone}

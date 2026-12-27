@@ -1,37 +1,40 @@
-/* Akash Medicals — Refined Botanical Forest & Warm Ivory Design System */
+/* Akash Medicals — Finalized Medical Blue Cinematic Design System */
 @import "tailwindcss";
 
 :root {
-  --forest: #032c24;
-  --forest-deep: #02211b;
-  --emerald: #087f5b;
-  --emerald-hover: #06694b;
-  --emerald-bright: #12b886;
-  --mint: #cdeee1;
-  --mint-soft: #e6f6ef;
-  --ivory: #f8f9f4;
+  /* Core Medical Blue Palette */
+  --navy: #071d36;
+  --navy-deep: #041326;
+  --navy-elevated: #0c2a4d;
+  --blue: #1769e0;
+  --blue-hover: #1256bc;
+  --cyan: #66d9ef;
+  --ice: #eaf4ff;
+  --ice-soft: #f2f8ff;
+  --soft-white: #f8fafc;
   --surface: #ffffff;
-  --surface-muted: #f1f4ee;
 
-  --ink: #071e19;
-  --ink-muted: #3c544e;
-  --ink-subtle: #647b74;
-  --ink-on-dark: #f4f9f6;
-  --ink-on-dark-muted: #b0cdc2;
+  /* Ink & Borders */
+  --ink: #071d36;
+  --ink-muted: #3d526b;
+  --ink-subtle: #647a93;
+  --ink-on-dark: #f4f8fc;
+  --ink-on-dark-muted: #a6bdd6;
 
-  --line: #dde4dc;
-  --line-strong: #c2cec5;
-  --line-dark: rgba(205, 238, 225, 0.14);
+  --line: #d9e4f0;
+  --line-strong: #b8cbe0;
+  --line-dark: rgba(102, 217, 239, 0.16);
 
-  --stock-in: #06694b;
-  --stock-in-bg: #e3f5ec;
-  --stock-in-border: #b6e3ce;
+  /* Semantic Stock Status Colors ONLY (green=in stock, amber=low, red=out) */
+  --stock-in: #047857;
+  --stock-in-bg: #e6f6ef;
+  --stock-in-border: #a7dfc4;
 
-  --stock-low: #9a5108;
+  --stock-low: #b45309;
   --stock-low-bg: #fef3e2;
   --stock-low-border: #f3d098;
 
-  --stock-out: #a12020;
+  --stock-out: #b91c1c;
   --stock-out-bg: #fdeaea;
   --stock-out-border: #f0b8b8;
 
@@ -40,7 +43,7 @@
 }
 
 @theme inline {
-  --color-background: var(--ivory);
+  --color-background: var(--soft-white);
   --color-foreground: var(--ink);
   --font-sans: var(--font-jakarta), system-ui, sans-serif;
   --font-mono: var(--font-geist-mono), ui-monospace, monospace;
@@ -49,14 +52,14 @@
 html,
 body {
   overflow-x: clip;
-  background-color: var(--ivory);
+  background-color: var(--soft-white);
   color: var(--ink);
   font-family: var(--font-sans);
   scroll-behavior: smooth;
 }
 
 :focus-visible {
-  outline: 2px solid var(--emerald);
+  outline: 2px solid var(--blue);
   outline-offset: 2px;
 }
 
@@ -76,9 +79,9 @@ body {
   justify-content: center;
   gap: 0.5rem;
   border-radius: 9999px;
-  background-color: var(--forest);
-  color: var(--ink-on-dark);
-  padding: 0.85rem 1.65rem;
+  background-color: var(--blue);
+  color: #ffffff;
+  padding: 0.85rem 1.6rem;
   font-size: 0.9375rem;
   font-weight: 600;
   line-height: 1;
@@ -87,9 +90,9 @@ body {
 }
 
 .btn-primary:hover {
-  background-color: var(--emerald);
+  background-color: var(--blue-hover);
   transform: translateY(-1px);
-  box-shadow: 0 14px 28px -12px rgba(3, 44, 36, 0.42);
+  box-shadow: 0 14px 30px -12px rgba(23, 105, 224, 0.5);
 }
 
 .btn-primary:active {
@@ -103,9 +106,9 @@ body {
   gap: 0.5rem;
   border-radius: 9999px;
   border: 1px solid var(--line-strong);
-  background-color: rgba(255, 255, 255, 0.85);
-  color: var(--forest);
-  padding: 0.85rem 1.6rem;
+  background-color: var(--surface);
+  color: var(--navy);
+  padding: 0.85rem 1.55rem;
   font-size: 0.9375rem;
   font-weight: 600;
   line-height: 1;
@@ -114,8 +117,32 @@ body {
 }
 
 .btn-secondary:hover {
-  border-color: var(--forest);
-  background-color: var(--surface);
+  border-color: var(--blue);
+  background-color: var(--ice-soft);
+  transform: translateY(-1px);
+}
+
+.btn-ghost-dark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border-radius: 9999px;
+  border: 1px solid rgba(102, 217, 239, 0.35);
+  background-color: rgba(7, 29, 54, 0.55);
+  color: #f4f8fc;
+  padding: 0.85rem 1.55rem;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1;
+  backdrop-filter: blur(8px);
+  transition: border-color 200ms ease, background-color 200ms ease, transform 200ms ease;
+  cursor: pointer;
+}
+
+.btn-ghost-dark:hover {
+  border-color: var(--cyan);
+  background-color: rgba(23, 105, 224, 0.28);
   transform: translateY(-1px);
 }
 
